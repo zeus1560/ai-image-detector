@@ -80,7 +80,7 @@ X와 Y의 정의는 SPEC-03(목적, 보완 2-4)을 그대로 따른다.
 
 ### 5. 공정 비교 조건 (config.py, torch를 import하지 않음)
 `check_same_setup(baseline_record, aug_record)` — 두 run의 config.json 내용을 비교한다.
-- 달라도 되는 키: `run_name`, `augment`
+- 달라도 되는 키: `run_name`, `augment`, `num_workers`(보완 1-3), `baseline_run_dir`(보완 2)
 - 기록용 값(git 커밋, torch·torchvision·Pillow·libjpeg 버전, GPU 이름)은 다르면 경고 목록만 돌려준다
 - 그 밖의 키(manifest_sha256, train_generators, seed, epochs, batch_size, lr, weight_decay, model, pretrained, crop_size, source 등)가 하나라도 다르면 에러, 다른 키 이름 출력
 - 노트북의 설정 비교 칸에서 증강 학습을 시작하기 전과 test 평가 전에 실행한다.
@@ -162,7 +162,7 @@ A·B 구현과 실행을 막는 항목은 없다. 아래는 모두 C(GenImage �
 2. 크롭 격자: 1에서 기준본이 4:2:0이면 색 성분 블록은 16×16이라 8의 배수 크롭은 색 격자를 절반의 경우 맞추지 못한다. 학습 크롭은 모델 측 규칙이므로 확인 결과를 보고 안승주가 정하고, 바꾸면 SPEC-02 1절과 DECISIONS "모델 입력 규칙"을 고친 뒤 이상진님께 알린다 (기준본 제작 방식은 바뀌지 않음)
 3. 압축 비용: C의 1 epoch 시간 측정 후 판단. 느리면 num_workers를 먼저 늘린다. "크롭 후 압축"으로 바꾸는 것은 test 경로와 달라지므로 이 스펙을 먼저 고친다
 4. 전후 비교표: 실험 기록에서 손으로 만든다. 반복이 많아지면 그때 스크립트를 검토한다
-5. 학습 시작 전 설정 비교: 증강 run의 config.json은 학습이 시작돼야 생기므로, 노트북 설정 비교 칸으로는 C의 "학습 시작 전 check_same_setup 통과"를 지킬 수 없다. B에는 영향 없음. C 전에 정한다. 제안: train.py에 베이스라인 run_dir을 받는 선택 인자를 두고, 기록을 만든 직후·학습 전에 check_same_setup을 실행해 에러면 학습하지 않고 멈춘다. 정하면 보완으로 스펙을 먼저 고친다.
+5. 학습 시작 전 설정 비교: 증강 run의 config.json은 학습이 시작돼야 생기므로, 노트북 설정 비교 칸으로는 C의 "학습 시작 전 check_same_setup 통과"를 지킬 수 없다. B에는 영향 없음. C 전에 정한다. 제안: train.py에 베이스라인 run_dir을 받는 선택 인자를 두고, 기록을 만든 직후·학습 전에 check_same_setup을 실행해 에러면 학습하지 않고 멈춘다. 정하면 보완으로 스펙을 먼저 고친다. → 해결: 확정 후 보완 2
 
 ### 기존 안건에 이미 포함 (새로 묻는 것 아님)
 6. GenImage epochs (SPEC-02 미해결 4). 증강 모델도 같은 값
@@ -190,3 +190,36 @@ A·B 구현과 실행을 막는 항목은 없다. 아래는 모두 C(GenImage �
    - 미해결 3처럼 속도 때문에 증강 run만 num_workers를 늘려도 공정 비교 조건이 깨지지 않게 하기 위함이다.
    - 처리 방식 5의 "달라도 되는 키"는 run_name, augment, num_workers가 된다. 완료 기준 A의 check_same_setup 항목에 "num_workers만 다름(통과)"을 추가한다.
    - 같은 run을 재개할 때의 check_resume_config는 바꾸지 않는다 (SPEC-02 범위).
+
+## 확정 후 보완 2 (2026-11-28, 미해결 5 해결, 동작 변경 있음)
+증강 run의 config.json은 학습이 시작돼야 생기므로, 노트북 설정 비교 칸으로는 완료 기준 C1
+"학습 시작 전 check_same_setup 통과"를 지킬 수 없다. train.py가 학습 전에 직접 비교한다.
+
+1. 선택 설정 키 baseline_run_dir (config.py)
+   - 값: 베이스라인 run 폴더 경로 문자열 (예: /content/drive/MyDrive/ai-image-detector-runs/genimage_baseline)
+   - 빈 문자열이나 문자열이 아닌 값이면 ConfigError
+   - check_same_setup의 달라도 되는 키에 추가한다 (run_name, augment, num_workers, baseline_run_dir)
+   - genimage_aug.json에는 반드시 넣는다. genimage_baseline.json, cifake_baseline.json, cifake_aug_smoke.json은 바꾸지 않는다
+     (기존 run의 재개 검사 결과가 바뀌지 않게 하기 위함)
+
+2. 비교 시점 (train.py)
+   - record(설정 + manifest_sha256 + 환경)를 만든 직후, prepare_run(config.json 저장) 전에 실행한다.
+   - baseline_run_dir이 있으면 그 폴더의 config.json을 읽어 check_same_setup(베이스라인 기록, 이번 record)을 실행한다.
+     - config.json이 없으면 에러 (경로 출력)
+     - 다른 키가 있으면 ConfigError로 멈춘다. config.json·체크포인트를 쓰지 않는다
+     - 통과하면 "베이스라인 설정 비교 통과: {경로}"와 경고 줄을 출력한다
+   - 처음 실행과 재개 모두에서 매번 실행한다 (베이스라인 기록이 나중에 바뀐 경우도 잡기 위함).
+   - augment가 있는데 baseline_run_dir이 없으면 경고만 출력하고 계속한다
+     ("baseline_run_dir 없음: 베이스라인과 설정 비교를 하지 않음"). cifake_aug_smoke처럼 비교 대상이 없는 확인용 run을 위함이다.
+   - 파일 읽기와 비교는 config.py의 torch 없는 함수 check_baseline_setup(baseline_run_dir, record)로 둔다.
+
+3. 노트북 설정 비교 칸은 test 평가 전 확인(완료 기준 C5)에 계속 쓴다.
+
+완료 기준 추가
+- [ ] A: check_baseline_setup — 같은 설정(통과) / 기록용 키만 다름(경고) / seed 다름(에러) /
+  config.json 없음(에러, 경로 출력) / baseline_run_dir 형식 오류(ConfigError)
+- [ ] A: baseline_run_dir만 다른 두 기록이 check_same_setup을 통과한다
+- [ ] B: Colab에서 cifake_aug_smoke를 복사한 임시 설정(run_name 변경, baseline_run_dir = cifake_baseline)으로 실행하면
+  epochs가 다르다는 ConfigError로 멈추고, 그 run 폴더에 config.json·last.pt가 생기지 않는다
+  (cifake_aug_smoke.json과 Drive의 기존 run은 바꾸지 않음)
+- [ ] C1의 "학습 시작 전 check_same_setup 통과"는 train_log.txt의 통과 줄로 확인한다
