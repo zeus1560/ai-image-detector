@@ -1,6 +1,6 @@
 # SPEC-04: 압축 증강 재학습
 
-- 상태: 확정 (2026-11-28)
+- 상태: 구현 완료 (GenImage 대기)
 - 담당: 안승주
 - 관련 결정·실험: DECISIONS.md "분할과 저장", "변형 조건", "기준본 만들기", "모델 입력 규칙", 데이터 계약 규칙 6·8·9, SPEC-02, SPEC-03, EXP-001, EXP-002
 
@@ -120,10 +120,16 @@ A 확인 (2026-11-28, 로컬 Windows CPU, Pillow 13.0.0, libjpeg 8.0): `python -
 
 ### B. Colab CIFAKE 파이프라인 확인 (수치는 쓰지 않음)
 CIFAKE는 압축 실험에 쓰지 않는다 (DECISIONS "CIFAKE의 역할"). 코드가 GPU 환경에서 도는지만 본다.
-- [ ] cifake_aug_smoke (cifake_baseline + augment, epochs 1)이 끝까지 돌고, 시작 로그에 augment 설정과 Pillow·libjpeg 버전이 나온다
-- [ ] epoch 로그에 label별 압축 적용 비율·품질 통계가 나오고, real과 fake 값이 비슷하다 (값은 로그에서 옮겨 적는다)
-- [ ] config.json에 Pillow·libjpeg 버전이 저장된다
-- [ ] 노트북 설정 비교 칸에서 cifake_baseline과 비교하면 epochs가 다르다고 에러가 난다 (run_name·augment는 달라도 되는 키). 기록용 키는 경고만 (smoke는 epochs가 다르므로 에러가 정상)
+- [x] cifake_aug_smoke (cifake_baseline + augment, epochs 1)이 끝까지 돌고, 시작 로그에 augment 설정과 Pillow·libjpeg 버전이 나온다
+  - 확인 (2026-11-28, 실행 커밋 0944285, T4): 1 epoch 정상 종료. 시작 로그에 augment {"jpeg_prob": 0.5, "jpeg_quality_min": 30, "jpeg_quality_max": 95}, Pillow 11.3.0, libjpeg 6.2
+- [x] epoch 로그에 label별 압축 적용 비율·품질 통계가 나오고, real과 fake 값이 비슷하다 (값은 로그에서 옮겨 적는다)
+  - 확인: epoch 1 압축 계획 fake 20235/40000 (0.5059) 품질 평균 62.36, real 20142/40000 (0.5036) 품질 평균 62.47, 둘 다 최소 30·최대 95
+- [x] config.json에 Pillow·libjpeg 버전이 저장된다
+  - 확인: 증강 run config.json에 pillow_version 11.3.0, libjpeg_version 6.2 저장 (베이스라인 config.json은 예전 기록이라 두 키 없음 → None)
+- [x] 노트북 설정 비교 칸에서 cifake_baseline과 비교하면 epochs가 다르다고 에러가 난다 (run_name·augment는 달라도 되는 키). 기록용 키는 경고만 (smoke는 epochs가 다르므로 에러가 정상)
+  - 확인: check_same_setup이 "다른 키: ['epochs']"로 ConfigError
+
+smoke 지표와 epoch_seconds는 파이프라인 확인용이며 결과로 쓰지 않는다 (CIFAKE는 압축 실험에 쓰지 않음, 32×32라 압축 비용이 대표성 없음).
 
 ### C. Colab GenImage 실행 (manifest.csv와 genimage_baseline 학습 후)
 - [ ] 학습 시작 전 check_same_setup(genimage_baseline, genimage_aug)이 에러 없이 통과한다
