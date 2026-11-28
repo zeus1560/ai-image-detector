@@ -38,8 +38,11 @@ AUGMENT_KEY = "augment"
 AUGMENT_FIELDS = ("jpeg_prob", "jpeg_quality_min", "jpeg_quality_max")
 QUALITY_RANGE = (1, 100)
 
-# check_same_setup에서 달라도 되는 키 (SPEC-04 처리 방식 5, 보완 1-3)
-SAME_SETUP_FREE_KEYS = ("run_name", AUGMENT_KEY, "num_workers")
+# 선택 키 (SPEC-04 보완 2-1). 베이스라인 run 폴더 경로. 있으면 train.py가 학습 전에 설정을 비교한다
+BASELINE_RUN_DIR_KEY = "baseline_run_dir"
+
+# check_same_setup에서 달라도 되는 키 (SPEC-04 처리 방식 5, 보완 1-3, 보완 2-1)
+SAME_SETUP_FREE_KEYS = ("run_name", AUGMENT_KEY, "num_workers", BASELINE_RUN_DIR_KEY)
 
 
 class ConfigError(ValueError):
@@ -108,13 +111,22 @@ def check_augment(value) -> None:
         )
 
 
+def check_baseline_run_dir(value) -> None:
+    """baseline_run_dir 형식 검사 (SPEC-04 보완 2-1). 문자열이 아니거나 빈 문자열이면 ConfigError."""
+    key = BASELINE_RUN_DIR_KEY
+    if not isinstance(value, str):
+        raise ConfigError(f"{key}는 베이스라인 run 폴더 경로 문자열이어야 합니다: {value!r}")
+    if value == "":
+        raise ConfigError(f"{key}가 빈 문자열입니다 (비교하지 않으려면 키를 빼세요)")
+
+
 _MISSING = object()
 
 
 def check_same_setup(baseline_record: dict, aug_record: dict) -> list[str]:
     """베이스라인과 증강 run의 config.json 내용을 비교한다 (SPEC-04 처리 방식 5, 보완 1-1·1-3).
 
-    - SAME_SETUP_FREE_KEYS(run_name, augment, num_workers)는 달라도 된다.
+    - SAME_SETUP_FREE_KEYS(run_name, augment, num_workers, baseline_run_dir)는 달라도 된다.
     - ENV_KEYS(git 커밋, torch·torchvision·Pillow·libjpeg 버전, GPU 이름)가 다르면 경고 문자열 목록을 돌려준다.
     - 그 밖의 키가 하나라도 다르면(한쪽에만 있는 키 포함) ConfigError, 다른 키 이름을 출력한다.
     """
@@ -131,13 +143,30 @@ def check_same_setup(baseline_record: dict, aug_record: dict) -> list[str]:
     return warnings
 
 
+def check_baseline_setup(baseline_run_dir, record: dict) -> list[str]:
+    """baseline_run_dir/config.json을 읽어 check_same_setup(베이스라인 기록, record)을 실행한다 (SPEC-04 보완 2-2).
+
+    반환: 경고 문자열 목록. config.json이 없으면 경로를 담은 FileNotFoundError,
+    설정이 다르면 check_same_setup의 ConfigError, baseline_run_dir 형식이 틀리면 ConfigError.
+    """
+    check_baseline_run_dir(baseline_run_dir)
+    path = Path(baseline_run_dir) / "config.json"
+    if not path.is_file():
+        raise FileNotFoundError(f"베이스라인 config.json이 없습니다: {path}")
+    with open(path, encoding="utf-8") as f:
+        baseline = json.load(f)
+    if not isinstance(baseline, dict):
+        raise ConfigError(f"베이스라인 config.json의 최상위가 JSON 객체가 아닙니다: {path}")
+    return check_same_setup(baseline, record)
+
+
 def load_config(path) -> dict:
     """JSON 설정 파일을 읽고 필수 키가 모두 있는지 확인한다.
 
     빠진 키가 있으면 그 이름을 모두 담아 ConfigError를 낸다.
     값이 null인 키는 빠진 것으로 보지 않는다 (crop_size는 null이 허용된다).
     선택 키 train_generators가 있으면 형식을 검사한다 (보완 4). 없으면 그대로 둔다.
-    선택 키 augment도 같은 방식이다 (SPEC-04).
+    선택 키 augment도 같은 방식이다 (SPEC-04). baseline_run_dir도 같다 (SPEC-04 보완 2-1).
     """
     with open(Path(path), encoding="utf-8") as f:
         config = json.load(f)
@@ -151,4 +180,6 @@ def load_config(path) -> dict:
         check_train_generators(config[TRAIN_GENERATORS_KEY])
     if AUGMENT_KEY in config:
         check_augment(config[AUGMENT_KEY])
+    if BASELINE_RUN_DIR_KEY in config:
+        check_baseline_run_dir(config[BASELINE_RUN_DIR_KEY])
     return config

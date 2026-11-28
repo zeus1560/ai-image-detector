@@ -16,7 +16,9 @@ from src.model import resume as rs
 from src.model import transforms as tf
 from src.model.config import (
     AUGMENT_KEY,
+    BASELINE_RUN_DIR_KEY,
     ConfigError,
+    check_baseline_setup,
     check_same_setup,
     load_config,
 )
@@ -488,3 +490,83 @@ def test_same_setup_smoke_vs_cifake_baseline_errors_on_epochs():
     with pytest.raises(ConfigError) as exc:
         check_same_setup(base, smoke)
     assert "['epochs']" in str(exc.value)
+
+
+# ================================================================ check_baseline_setup (보완 2)
+
+
+def aug_record(baseline_dir, **overrides):
+    """증강 run의 record: 베이스라인 기록 + run_name·augment·baseline_run_dir."""
+    return record(
+        run_name="genimage_aug",
+        augment=dict(AUG),
+        baseline_run_dir=str(baseline_dir),
+        **overrides,
+    )
+
+
+def write_baseline(tmp_path, data):
+    """임시 베이스라인 run 폴더에 손으로 만든 config.json을 쓴다."""
+    run_dir = tmp_path / "genimage_baseline"
+    run_dir.mkdir()
+    (run_dir / "config.json").write_text(json.dumps(data), encoding="utf-8")
+    return run_dir
+
+
+def test_same_setup_baseline_run_dir_only_differ_passes():
+    """보완 2 A: baseline_run_dir만 다른 두 기록이 check_same_setup을 통과한다."""
+    assert check_same_setup(record(), record(baseline_run_dir="/content/drive/x/genimage_baseline")) == []
+
+
+def test_baseline_setup_same_passes(tmp_path):
+    """보완 2 A: 같은 설정이면 통과 (경고 없음)."""
+    run_dir = write_baseline(tmp_path, record())
+    assert check_baseline_setup(str(run_dir), aug_record(run_dir)) == []
+
+
+def test_baseline_setup_env_differ_warns(tmp_path):
+    """보완 2 A: 기록용 키만 다르면 경고 목록."""
+    run_dir = write_baseline(tmp_path, record())
+    warnings_ = check_baseline_setup(str(run_dir), aug_record(run_dir, git_commit="c2", gpu_name="NVIDIA L4"))
+    assert len(warnings_) == 2
+    assert any(w.startswith("git_commit") for w in warnings_)
+    assert any(w.startswith("gpu_name") for w in warnings_)
+
+
+def test_baseline_setup_seed_differ_raises(tmp_path):
+    """보완 2 A: seed가 다르면 ConfigError, 다른 키 이름 출력."""
+    run_dir = write_baseline(tmp_path, record())
+    with pytest.raises(ConfigError) as exc:
+        check_baseline_setup(str(run_dir), aug_record(run_dir, seed=0))
+    assert "['seed']" in str(exc.value)
+
+
+def test_baseline_setup_missing_config_raises_with_path(tmp_path):
+    """보완 2 A: 베이스라인 config.json이 없으면 에러, 경로 출력."""
+    run_dir = tmp_path / "no_such_run"
+    with pytest.raises(FileNotFoundError) as exc:
+        check_baseline_setup(str(run_dir), aug_record(run_dir))
+    assert str(run_dir / "config.json") in str(exc.value)
+
+
+@pytest.mark.parametrize("value", ["", 123, None, ["a"]])
+def test_baseline_setup_bad_dir_raises_config_error(tmp_path, value):
+    """보완 2 A: baseline_run_dir 형식 오류(빈 문자열, 문자열 아님)는 ConfigError."""
+    with pytest.raises(ConfigError) as exc:
+        check_baseline_setup(value, record())
+    assert BASELINE_RUN_DIR_KEY in str(exc.value)
+
+
+@pytest.mark.parametrize("value, reason", [("", "빈 문자열"), (123, "문자열"), (None, "문자열")])
+def test_load_config_bad_baseline_run_dir_raises(tmp_path, value, reason):
+    """보완 2-1: load_config도 baseline_run_dir 형식을 검사하고 이유를 출력한다."""
+    data = {**base_config(), BASELINE_RUN_DIR_KEY: value}
+    with pytest.raises(ConfigError) as exc:
+        load_config(write(tmp_path, data))
+    assert BASELINE_RUN_DIR_KEY in str(exc.value) and reason in str(exc.value)
+
+
+def test_load_config_valid_baseline_run_dir(tmp_path):
+    """보완 2-1: 경로 문자열이면 그대로 읽힌다."""
+    data = {**base_config(), BASELINE_RUN_DIR_KEY: "/content/drive/x/genimage_baseline"}
+    assert load_config(write(tmp_path, data))[BASELINE_RUN_DIR_KEY] == "/content/drive/x/genimage_baseline"

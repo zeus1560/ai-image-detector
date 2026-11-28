@@ -216,10 +216,12 @@ A·B 구현과 실행을 막는 항목은 없다. 아래는 모두 C(GenImage �
 3. 노트북 설정 비교 칸은 test 평가 전 확인(완료 기준 C5)에 계속 쓴다.
 
 완료 기준 추가
-- [ ] A: check_baseline_setup — 같은 설정(통과) / 기록용 키만 다름(경고) / seed 다름(에러) /
+- [x] A: check_baseline_setup — 같은 설정(통과) / 기록용 키만 다름(경고) / seed 다름(에러) /
   config.json 없음(에러, 경로 출력) / baseline_run_dir 형식 오류(ConfigError)
-- [ ] A: baseline_run_dir만 다른 두 기록이 check_same_setup을 통과한다
+- [x] A: baseline_run_dir만 다른 두 기록이 check_same_setup을 통과한다
 - [ ] B: Colab에서 cifake_aug_smoke를 복사한 임시 설정(run_name 변경, baseline_run_dir = cifake_baseline)으로 실행하면
   epochs가 다르다는 ConfigError로 멈추고, 그 run 폴더에 config.json·last.pt가 생기지 않는다
   (cifake_aug_smoke.json과 Drive의 기존 run은 바꾸지 않음)
 - [ ] C1의 "학습 시작 전 check_same_setup 통과"는 train_log.txt의 통과 줄로 확인한다
+
+보완 2 A 확인 (2026-11-28, 로컬 Windows CPU, Pillow 13.0.0, libjpeg 8.0): `python -m pytest src/model/tests -q` → 248 passed (기존 235 + test_augment.py 보완 2 테스트 13). train.py는 import하지 않고 `py_compile`로 문법만 확인.

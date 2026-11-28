@@ -42,7 +42,13 @@ from torchvision.models import ResNet50_Weights, resnet50
 from . import resume as rs
 from . import run_log
 from . import select as sel
-from .config import AUGMENT_KEY, TRAIN_GENERATORS_KEY, load_config
+from .config import (
+    AUGMENT_KEY,
+    BASELINE_RUN_DIR_KEY,
+    TRAIN_GENERATORS_KEY,
+    check_baseline_setup,
+    load_config,
+)
 from .dataset import LABEL_TO_INDEX, ManifestDataset
 from .metrics import average_precision, label_metrics, roc_auc
 from .transforms import CropWrapper, jpeg_plan_stats
@@ -408,6 +414,17 @@ def run(config: dict) -> None:
     augment = config.get(AUGMENT_KEY)
     print("augment:", json.dumps(augment, ensure_ascii=False) if augment is not None else "augment 없음")
     print(f"Pillow {env['pillow_version']}, libjpeg {env['libjpeg_version']}")
+
+    # SPEC-04 보완 2-2: 처음 실행·재개 모두, config.json·체크포인트를 쓰기 전에 베이스라인과 설정 비교.
+    # 다르면 check_baseline_setup이 ConfigError를 내고 여기서 멈춘다
+    baseline_run_dir = config.get(BASELINE_RUN_DIR_KEY)
+    if baseline_run_dir is not None:
+        baseline_warnings = check_baseline_setup(baseline_run_dir, record)
+        print(f"베이스라인 설정 비교 통과: {baseline_run_dir}")
+        for warning in baseline_warnings:
+            print(f"[경고] {warning}")
+    elif augment is not None:
+        print("[경고] baseline_run_dir 없음: 베이스라인과 설정 비교를 하지 않음")
 
     model = build_model(config).to(device)
     criterion = nn.BCEWithLogitsLoss()
