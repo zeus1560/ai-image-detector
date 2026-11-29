@@ -14,7 +14,11 @@ from src.model.eval_report import (
     BASELINE_ALL,
     BASELINE_LINKED,
     BASELINE_SAME_SOURCE,
+    DROP_COLUMNS,
+    FLOAT_FORMAT,
     LEGACY_PRED_COLUMNS,
+    SUMMARY_COLUMNS,
+    count_columns,
     DuplicateOriginError,
     PredictionsFormatError,
     check_unique_origin_per_condition,
@@ -22,6 +26,7 @@ from src.model.eval_report import (
     read_predictions,
     summarize,
     write_predictions,
+    write_table,
 )
 
 # ---------------------------------------------------------------- 손 표 G
@@ -388,3 +393,86 @@ def test_duplicate_check_uses_only_evaluated_split(build):
     with pytest.raises(DuplicateOriginError) as exc:
         check_unique_origin_per_condition(train_rows)
     assert "(cifake, original)" in str(exc.value) and "r0" in str(exc.value)
+
+
+# ---------------------------------------------------------------- 보완 3: summary·drop 개수 열 정수
+
+
+def _csv_rows(path):
+    import csv
+
+    with open(path, newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def _old_write(path, table):
+    """보완 3 이전 write_table (실수 열 표기 비교용)."""
+    table.to_csv(path, index=False, float_format=FLOAT_FORMAT, lineterminator="\n", encoding="utf-8")
+
+
+# 기준 original이 없는 source(other)를 넣어 drop.csv에 baseline 빈칸 행이 생기게 한다
+OTHER = ("other", "jpeg75", [("O1", 0, "real", 0, False), ("O2", 1, "g1", 1, False)])
+G3 = make_predictions([G_ORIGINAL, G_JPEG75, LATEST, OTHER])
+
+
+def test_summary_count_columns_written_as_int(tmp_path):
+    table = summarize(G)
+    write_table(tmp_path / "summary.csv", table)
+    rows = _csv_rows(tmp_path / "summary.csv")
+    counts = count_columns(SUMMARY_COLUMNS)
+    assert counts == ["n_real", "n_fake", "n_false_positive", "n_false_negative"]
+
+    gray = [r for r in rows if r["group"] == "gray_real"]
+    assert len(gray) == 2  # genimage original, jpeg75 (latest는 실제 없음)
+    for r in gray:
+        assert r["n_fake"] == "" and r["n_false_negative"] == ""
+    # 손 계산: genimage original gray_real n_real=2(RG1, RG2), 오탐 1(RG1) / jpeg75 n_real=0
+    assert (gray[0]["condition"], gray[0]["n_real"], gray[0]["n_false_positive"]) == ("original", "2", "1")
+    assert (gray[1]["condition"], gray[1]["n_real"], gray[1]["n_false_positive"]) == ("jpeg75", "0", "0")
+
+    cond = next(r for r in rows if r["group"] == "condition" and r["condition"] == "original" and r["source"] == "genimage")
+    # 손 계산: 실제 컬러 3(R1~R3, 오탐 R3), 가짜 컬러 5(A1~A3, B1~B2, 미탐 A3·B2)
+    assert [cond[c] for c in counts] == ["3", "5", "1", "2"]
+    for r in rows:
+        for c in counts:
+            assert r[c] == "" or r[c].isdigit(), (c, r[c])
+
+
+def test_drop_count_columns_written_as_int(tmp_path):
+    table = compute_drop(G3)
+    counts = count_columns(DROP_COLUMNS)
+    assert counts == ["baseline_n_real", "baseline_n_fake"]
+    write_table(tmp_path / "drop.csv", table)
+    rows = _csv_rows(tmp_path / "drop.csv")
+
+    other = [r for r in rows if r["source"] == "other"]
+    assert other and all(r["baseline"] == "none" for r in other)
+    for r in other:
+        assert r["baseline_n_real"] == "" and r["baseline_n_fake"] == ""
+    g = next(r for r in rows if r["group"] == "condition" and r["source"] == "genimage")
+    # 손 계산: 기준 genimage original 컬러 실제 3, 컬러 가짜 5
+    assert (g["baseline_n_real"], g["baseline_n_fake"]) == ("3", "5")
+    for r in rows:
+        for c in counts:
+            assert r[c] == "" or r[c].isdigit(), (c, r[c])
+
+
+@pytest.mark.parametrize("kind", ["summary", "drop"])
+def test_float_columns_unchanged_by_int_counts(tmp_path, kind):
+    """개수 열 외의 열은 보완 3 이전 write와 글자 그대로 같고, 다시 읽은 개수 값도 같다."""
+    table = summarize(G3) if kind == "summary" else compute_drop(G3)
+    write_table(tmp_path / "new.csv", table)
+    _old_write(tmp_path / "old.csv", table)
+    new, old = _csv_rows(tmp_path / "new.csv"), _csv_rows(tmp_path / "old.csv")
+    counts = set(count_columns(table.columns))
+    assert len(new) == len(old) == len(table)
+    for n, o in zip(new, old):
+        for c in table.columns:
+            if c in counts:
+                assert (n[c] == "" and o[c] == "") or float(n[c]) == float(o[c])
+            else:
+                assert n[c] == o[c], (c, n[c], o[c])
+    pd.testing.assert_frame_equal(
+        pd.read_csv(tmp_path / "new.csv")[sorted(counts)].astype("float64"),
+        pd.read_csv(tmp_path / "old.csv")[sorted(counts)].astype("float64"),
+    )

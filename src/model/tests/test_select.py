@@ -7,13 +7,15 @@ import json
 import warnings
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 from conftest import make_row
+from src.model import manifest as mf
 from src.model import resume as rs
 from src.model import select as sel
 from src.model.config import TRAIN_GENERATORS_KEY, ConfigError, load_config
-from src.model.dataset import ManifestDataset
+from src.model.dataset import ManifestDataset, split_dataset
 from src.model.manifest import REQUIRED_COLUMNS
 
 GRAY_COLUMNS = REQUIRED_COLUMNS + ["gray"]
@@ -270,3 +272,48 @@ def test_gray_table_lines_after_selection(build):
     assert lines[1].split() == ["train", "real", "gray=False", "3,", "gray=True", "0"]
     assert lines[2].split() == ["train", "fake", "gray=False", "3,", "gray=True", "1"]
     assert lines[4].split() == ["val", "fake", "gray=False", "2,", "gray=True", "0"]
+
+
+# ---------------------------------------------------------------- SPEC-02 보완 5: manifest 한 번 읽기
+
+
+def test_split_dataset_matches_per_split_manifest_dataset(build):
+    """새 방식(한 번 만들고 split_dataset)의 split별 df가 이전 방식(split마다 ManifestDataset)과 같다."""
+    manifest_path, data_root = build(three_generator_rows(), columns=GRAY_COLUMNS)
+    full = ManifestDataset(manifest_path, data_root, source="genimage", condition="original", split=None)
+    by_split = split_dataset(full, ("train", "val"))
+    for split in ("train", "val"):
+        old = ManifestDataset(manifest_path, data_root, source="genimage", condition="original", split=split)
+        new = by_split[split]
+        pd.testing.assert_frame_equal(new.df, old.df)  # 행·순서·인덱스·열·dtype
+        assert len(new.df) > 0 and set(new.df["split"]) == {split}
+        assert new.manifest_sha256 == old.manifest_sha256
+        assert new.data_root == old.data_root and new.transform is None
+        # __getitem__의 row_index도 같다
+        assert [new[i][2] for i in range(len(new))] == [old[i][2] for i in range(len(old))]
+    # 사본의 df를 바꿔도(train.py의 select_train_rows 대입) 원본과 다른 split은 그대로다
+    n_full = len(full.df)
+    by_split["train"].df = by_split["train"].df.iloc[:1]
+    assert len(full.df) == n_full and len(by_split["val"].df) > 1
+
+
+def test_split_dataset_reads_and_validates_manifest_once(build, monkeypatch, capsys):
+    manifest_path, data_root = build(three_generator_rows(), columns=GRAY_COLUMNS)
+    calls = {"load": 0, "validate": 0}
+    real_load, real_validate = mf.load_manifest, mf.validate
+
+    def load(*a, **k):
+        calls["load"] += 1
+        return real_load(*a, **k)
+
+    def validate(*a, **k):
+        calls["validate"] += 1
+        return real_validate(*a, **k)
+
+    monkeypatch.setattr(mf, "load_manifest", load)
+    monkeypatch.setattr(mf, "validate", validate)
+    full = ManifestDataset(manifest_path, data_root, source="genimage", condition="original", split=None)
+    split_dataset(full, ("train", "val"))
+    assert calls == {"load": 1, "validate": 1}
+    out = capsys.readouterr().out
+    assert out.count("manifest 읽기:") == 1 and out.count("manifest 검사 통과") == 1

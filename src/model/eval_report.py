@@ -105,6 +105,8 @@ DROP_METRICS = [
     ("auc", "auc_drop_pp", -1),
 ]
 
+BASELINE_COUNT_COLUMNS = ("baseline_n_real", "baseline_n_fake")
+
 DROP_COLUMNS = [
     "group",  # GROUP_CONDITION / GROUP_GENERATOR (gray_real은 drop을 계산하지 않음)
     "source",
@@ -485,9 +487,21 @@ def compute_drop(predictions: pd.DataFrame, train_generators=None) -> pd.DataFra
     return table.astype(object).where(table.notna(), None)
 
 
+def count_columns(columns) -> list:
+    """개수 열: n_로 시작하는 열과 baseline_n_real·baseline_n_fake (보완 3)."""
+    return [c for c in columns if c.startswith("n_") or c in BASELINE_COUNT_COLUMNS]
+
+
 def write_table(path, table: pd.DataFrame) -> None:
-    """summary.csv·drop.csv 쓰기. None은 빈칸."""
-    table.to_csv(path, index=False, float_format=FLOAT_FORMAT, lineterminator="\n", encoding="utf-8")
+    """summary.csv·drop.csv 쓰기. None은 빈칸.
+
+    개수 열은 정수로 쓴다 (보완 3). None이 섞인 열은 pandas가 실수형으로 바꿔 "3.0"처럼 쓰이기 때문이다.
+    실수 열은 FLOAT_FORMAT 그대로다.
+    """
+    out = table.copy()
+    for c in count_columns(out.columns):
+        out[c] = pd.array(out[c].tolist(), dtype="Int64")
+    out.to_csv(path, index=False, float_format=FLOAT_FORMAT, lineterminator="\n", encoding="utf-8")
 
 
 # ---------------------------------------------------------------- 시작 로그: 확장자 분포

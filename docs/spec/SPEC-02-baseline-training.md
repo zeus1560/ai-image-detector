@@ -312,6 +312,7 @@ train·val 두 번 실행되고 로그에도 두 번 찍혔다 (SPEC-05 Grad-CAM
 3. 그 뒤 처리(select_train_rows, CropWrapper, 증강은 train만)는 바꾸지 않는다.
 
 완료 기준 추가
-- [ ] A: 테스트 manifest에서 새 방식의 split별 df가 이전 방식(split마다 ManifestDataset 생성)의 df와 같다 (행·순서·인덱스·열, assert_frame_equal)
-- [ ] A: 새 방식에서 manifest 읽기·검사(validate)가 한 번만 실행된다
+- [x] A: 테스트 manifest에서 새 방식의 split별 df가 이전 방식(split마다 ManifestDataset 생성)의 df와 같다 (행·순서·인덱스·열, assert_frame_equal)
+- [x] A: 새 방식에서 manifest 읽기·검사(validate)가 한 번만 실행된다
+  - 확인 (2026-11-29, 로컬 Windows CPU, Python 3.14.7, pandas 3.1.1): test_select.py의 test_split_dataset_matches_per_split_manifest_dataset, test_split_dataset_reads_and_validates_manifest_once 통과. 전체 pytest 288 passed. train.py는 py_compile로 문법만 확인 (로컬 import 안 함)
 - [ ] B: 다음 Colab 실행 때 train 로그에 manifest 읽기·검사가 한 번만 찍힌다 (확인 방법은 SPEC-04 보완 2 B와 같은 임시 설정 실행으로 충분, 학습 전에 멈춤)

@@ -7,6 +7,7 @@ PyTorch DataLoader에 그대로 넘길 수 있다.
 
 from __future__ import annotations
 
+import copy
 from pathlib import Path
 
 from PIL import Image
@@ -61,3 +62,21 @@ class ManifestDataset:
         label = LABEL_TO_INDEX[row["label"]]
         row_index = int(self.df.index[i])
         return image, label, row_index
+
+
+def split_dataset(base: ManifestDataset, splits) -> dict:
+    """한 번 만든 ManifestDataset을 split별 사본으로 나눈다 (SPEC-02 확정 후 보완 5).
+
+    base는 split=None으로 만든 것이어야 한다 (manifest 읽기·검사는 base를 만들 때 한 번만 실행됨).
+    각 사본은 base의 얕은 복사본이고 df만 manifest.filter(base.df, split=…)로 바꾼다.
+    filter는 원래 행 인덱스를 유지하므로 행·순서·row_index가 split마다 ManifestDataset을 새로 만든 것과 같다.
+
+    Returns:
+        {split: ManifestDataset 사본}
+    """
+    out = {}
+    for split in splits:
+        ds = copy.copy(base)
+        ds.df = mf.filter(base.df, split=split)
+        out[split] = ds
+    return out

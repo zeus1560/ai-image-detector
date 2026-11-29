@@ -225,6 +225,8 @@ drop.csv의 baseline_n_real·baseline_n_fake도 기준 없음(none) 행이 섞�
 3. 이미 만든 결과 파일(EXP-002 등)은 다시 만들지 않는다. 읽을 때 값은 같다.
 
 완료 기준 추가
-- [ ] A: gray_real 행이 있는 표를 summary.csv로 쓰면 n_ 열이 "3"처럼 정수로 쓰이고, gray_real 행의 빈 개수는 빈칸이다
-- [ ] A: drop.csv에 개수 열이 있으면 같은 규칙을 따른다 (없으면 이 항목은 해당 없음으로 적는다)
-- [ ] A: 실수 열의 표기와 값은 바뀌지 않는다 (기존 테스트 통과)
+- [x] A: gray_real 행이 있는 표를 summary.csv로 쓰면 n_ 열이 "3"처럼 정수로 쓰이고, gray_real 행의 빈 개수는 빈칸이다
+- [x] A: drop.csv에 개수 열이 있으면 같은 규칙을 따른다 (없으면 이 항목은 해당 없음으로 적는다)
+  - drop.csv의 개수 열은 baseline_n_real·baseline_n_fake (기준 없음 행은 빈칸)
+- [x] A: 실수 열의 표기와 값은 바뀌지 않는다 (기존 테스트 통과)
+  - 확인 (2026-11-29, 로컬 Windows CPU, Python 3.14.7, pandas 3.1.1): test_eval_report_v2.py의 test_summary_count_columns_written_as_int, test_drop_count_columns_written_as_int, test_float_columns_unchanged_by_int_counts(summary·drop, 개수 열 외 열이 보완 3 이전 쓰기와 글자 그대로 같음) 통과. 전체 pytest 288 passed

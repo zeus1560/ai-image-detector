@@ -49,7 +49,7 @@ from .config import (
     check_baseline_setup,
     load_config,
 )
-from .dataset import LABEL_TO_INDEX, ManifestDataset
+from .dataset import LABEL_TO_INDEX, ManifestDataset, split_dataset
 from .metrics import average_precision, label_metrics, roc_auc
 from .transforms import CropWrapper, jpeg_plan_stats
 
@@ -199,22 +199,25 @@ def build_model(config: dict) -> nn.Module:
 def build_datasets(config: dict):
     """split별 CropWrapper와 고르기 전 df를 돌려준다.
 
-    ManifestDataset을 지금처럼 만든 뒤(전체 manifest 검사 포함) dataset.df를
-    select_train_rows 결과로 바꾼다 (보완 4). train_generators 키가 없으면 df는 그대로다.
+    ManifestDataset을 split=None으로 한 번만 만들고(manifest 읽기·전체 검사 한 번, 보완 5)
+    split_dataset으로 split별 사본을 만든 뒤, 각 사본의 df를 select_train_rows 결과로 바꾼다 (보완 4).
+    train_generators 키가 없으면 df는 그대로다.
     """
     to_tensor = T.Compose([T.ToTensor(), T.Normalize(IMAGENET_MEAN, IMAGENET_STD)])
     train_generators = config.get(TRAIN_GENERATORS_KEY)
     augment = config.get(AUGMENT_KEY)  # SPEC-04: 키가 없으면 None (증강 없음)
+    full = ManifestDataset(
+        config["manifest_path"],
+        config["data_root"],
+        source=config["source"],
+        condition="original",
+        split=None,
+        transform=None,
+    )
+    by_split = split_dataset(full, ("train", "val"))
     datasets, before = {}, {}
     for split, mode in (("train", "train"), ("val", "eval")):
-        base = ManifestDataset(
-            config["manifest_path"],
-            config["data_root"],
-            source=config["source"],
-            condition="original",
-            split=split,
-            transform=None,
-        )
+        base = by_split[split]
         before[split] = base.df
         base.df = sel.select_train_rows(base.df, train_generators, split)
         datasets[split] = CropWrapper(
