@@ -1,6 +1,6 @@
 # SPEC-05: Grad-CAM 시각화
 
-- 상태: 확정
+- 상태: 구현 완료 (GenImage 대기)
 - 담당: 안승주
 - 관련 결정·실험: CLAUDE.md 우선순위("가능하면")·일정(13주차), DECISIONS.md "분할과 저장", "CIFAKE의 역할", "로컬 개발 환경", SPEC-02 1·2절, SPEC-03 출력·처리 방식 5·6·보완 2, SPEC-04 처리 방식 6, EXP-001, EXP-002
 
@@ -141,14 +141,24 @@
 ### B. Colab CIFAKE 파이프라인 확인 (cifake_baseline best.pt, val, 세트 G, 수치는 쓰지 않음)
 CIFAKE에는 변형본이 없어 세트 P는 B에서 돌리지 않는다. predictions_path는 EXP-002의 val 평가 폴더(cifake_baseline_eval_val)를 쓴다.
 그 폴더의 eval_config.json에 4단계의 키가 없으면(예전 실행, 미확인) val 평가를 새 eval_name으로 다시 돌려 그 폴더를 쓰고, 그 사실을 실험 기록에 남긴다.
-- [ ] 4단계 검사(체크포인트·split·source·manifest 해시, 선정 행 path)가 통과하고, 예전 형식 predictions.csv면 "gray 열 없는 예전 파일" 로그가 나온다
-- [ ] 끝까지 돌고 selection.csv, cam_stats.csv, maps.npz, 그룹별 그림 4장, cam_config.json이 생긴다
-- [ ] 로그에 지도 1×1과 "위치 정보 없음, 해석하지 않음"이 나온다
-- [ ] 선정 행 전부에서 SPEC-05 입력 텐서가 CropWrapper(mode="eval")의 텐서와 최대 차이 0이다
-- [ ] 재계산 로짓과 predictions.csv 로짓의 최대 절대 차이, pred가 다른 행 수를 기록한다 (값은 로그에서)
-- [ ] 장치와 장당 시간을 기록한다 (값은 로그에서)
-- [ ] 같은 cam_name으로 다시 실행하면 에러가 나고 기존 파일이 바뀌지 않는다
-- [ ] docs/experiments/에 기록을 남긴다 (CIFAKE 그림은 발표 근거로 쓰지 않는다)
+- [x] 4단계 검사(체크포인트·split·source·manifest 해시, 선정 행 path)가 통과하고, 예전 형식 predictions.csv면 "gray 열 없는 예전 파일" 로그가 나온다
+- [x] 끝까지 돌고 selection.csv, cam_stats.csv, maps.npz, 그룹별 그림 4장, cam_config.json이 생긴다
+- [x] 로그에 지도 1×1과 "위치 정보 없음, 해석하지 않음"이 나온다
+- [x] 선정 행 전부에서 SPEC-05 입력 텐서가 CropWrapper(mode="eval")의 텐서와 최대 차이 0이다
+- [x] 재계산 로짓과 predictions.csv 로짓의 최대 절대 차이, pred가 다른 행 수를 기록한다 (값은 로그에서)
+- [x] 장치와 장당 시간을 기록한다 (값은 로그에서)
+- [x] 같은 cam_name으로 다시 실행하면 에러가 나고 기존 파일이 바뀌지 않는다
+- [x] docs/experiments/에 기록을 남긴다 (CIFAKE 그림은 발표 근거로 쓰지 않는다)
+- 확인 (2026-11-29, 실행 커밋 cfb4577, Colab CPU 런타임): GPU 할당 불가로 CPU 런타임에서 실행했고, 노트북 셀 2의 GPU 확인 두 줄을 이번 실행에서만 바꿨다(저장하지 않음).
+  체크포인트 cifake_baseline best.pt (epoch 2, sha256 b272083b…), predictions는 EXP-002의 cifake_baseline_eval_val (예전 형식, gray 열 없음).
+  B1: 평가 기록 확인 통과, 선정 행 path 32행 모두 manifest와 같음, "gray 열 없는 예전 파일" 로그 나옴.
+  B2: 선정 32행(TP·TN·FP·FN 각 8), selection.csv·cam_stats.csv·maps.npz·그림 4장·cam_config.json 생성.
+  B3: 지도 1×1, "위치 정보 없음, 해석하지 않음" 로그.
+  B4: 입력 텐서와 CropWrapper(mode=eval) 텐서의 최대 차이 0 (32장).
+  B5: 로짓 재계산 최대 절대 차이 5.72e-06, pred가 다른 행 0개.
+  B6: 장치 cpu, 장당 평균 0.0895s, 최대 0.2722s.
+  B7: 같은 cam_name 재실행 시 OutputExistsError("Grad-CAM 출력 폴더가 이미 있습니다")로 멈춤. 처리 방식 1의 2단계(manifest 읽기 전)에서 멈추고 로그는 메모리에만 있으므로 기존 파일을 열지 않음.
+  B8: docs/experiments/EXP-003-cifake-gradcam-pipeline.md
 
 ### C1. Colab GenImage 베이스라인 (SPEC-03 C의 val 평가 후)
 - [ ] 로그의 지도 크기가 8×8이다 (평가 입력 256 기준. 미해결 1이 512로 정해지면 16×16)
