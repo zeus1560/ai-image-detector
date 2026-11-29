@@ -118,7 +118,7 @@ split 겹침 검사는 한 manifest 안에서만 보므로 이것을 잡지 못�
 - [x] (보완 2) train_generators=["g1"]이면 g1 행이 yes, g2 행이 no이고, 키가 없으면 빈칸이다
 - [x] (보완 2) drop.csv의 generator 행 하락이 손 계산 값과 같다 (kakao 연결·전체 두 방식 모두)
 - [x] (보완 2) (source, condition) 안에서 origin_id가 중복되면 에러가 난다
-- [x] (보완 2) 기존 SPEC-03 A 테스트는 열 추가에 맞춘 기대값 수정 외에는 그대로 통과한다 (보완 2-c·4에 따른 생성기 행 기대값 변경은 승인 후 반영)
+- [x] (보완 2) 기존 SPEC-03 A 테스트는 열 추가에 맞춘 기대값 수정 외에는 그대로 통과한다 (보완 2-c·4에 따른 생성기 행 기대값 변경은 승인 후 반영함)
 
 ### B. Colab CIFAKE 실행 (cifake_baseline best.pt)
 - [x] split=val 평가의 정확도·오탐률·미탐률이 metrics.csv의 best epoch(2) 값과 같다 (같은 체크포인트·같은 데이터. 다르면 몇 장이 다른지와 그 이미지의 로짓을 기록하고 원인을 확인한다. AP·ROC-AUC는 1e-4 이내)
@@ -215,3 +215,16 @@ GenImage test는 공유 실제 750장(계약 잠정, 미확인)에 생성기마�
 5. 누수·중복 검사 추가 (평가 시작 시, 어기면 에러)
    - 평가 대상 행에서 (source, condition) 안에 같은 origin_id가 두 번 이상 나오면 에러.
      공유 실제 사진이 생성기마다 따로 등록되면 생성기 행에서 같은 사진이 중복으로 세어지기 때문이다.
+
+## 확정 후 보완 3 (2026-11-29, summary.csv 개수 열 표기, 값 변경 없음)
+gray_real 행은 n_fake·n_false_negative가 비어 있어(None) pandas가 그 열 전체를 실수형으로 바꾸고,
+summary.csv에 개수가 "3.0", "10000.0"처럼 실수로 저장됐다 (로컬 pandas 3.1.1에서 재현).
+drop.csv의 baseline_n_real·baseline_n_fake도 기준 없음(none) 행이 섞이면 같은 이유로 "1.0"처럼 저장된다 (로컬 pandas 3.1.1에서 재현).
+1. summary.csv·drop.csv의 개수 열(n_로 시작하는 열과 baseline_n_real·baseline_n_fake)은 정수로 쓴다. 빈칸은 빈칸으로 둔다.
+2. 비율·신뢰구간·AP·AUC 등 실수 열의 표기(FLOAT_FORMAT)는 바꾸지 않는다.
+3. 이미 만든 결과 파일(EXP-002 등)은 다시 만들지 않는다. 읽을 때 값은 같다.
+
+완료 기준 추가
+- [ ] A: gray_real 행이 있는 표를 summary.csv로 쓰면 n_ 열이 "3"처럼 정수로 쓰이고, gray_real 행의 빈 개수는 빈칸이다
+- [ ] A: drop.csv에 개수 열이 있으면 같은 규칙을 따른다 (없으면 이 항목은 해당 없음으로 적는다)
+- [ ] A: 실수 열의 표기와 값은 바뀌지 않는다 (기존 테스트 통과)

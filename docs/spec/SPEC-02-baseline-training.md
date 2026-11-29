@@ -301,3 +301,17 @@ source로만 거르면 모든 생성기를 학습하게 되고, best.pt를 고�
 
 알려진 한계: 검사 c는 origin_id나 path가 같을 때만 중복을 잡는다. 같은 사진이 다른 origin_id로 등록되면 잡지 못하며,
 이는 데이터 계약 규칙 11(내용 기반 중복 확인, 미확인)에 맡긴다.
+
+## 확정 후 보완 5 (2026-11-29, manifest 한 번 읽기, 학습 입력 변경 없음)
+train.py의 build_datasets가 split마다 ManifestDataset을 새로 만들어, manifest 읽기와 전체 검사(파일 존재 검사 포함)가
+train·val 두 번 실행되고 로그에도 두 번 찍혔다 (SPEC-05 Grad-CAM 로그에서는 한 번이라 train.py 쪽 원인으로 좁혀짐).
+1. ManifestDataset을 source·condition="original"·split=None으로 한 번만 만들고, split별 데이터셋은 그 df를 manifest.filter(df, split=…)로
+   거른 사본으로 만든다. manifest.filter는 조건을 AND로 거는 마스크이고 원래 행 인덱스를 유지하므로,
+   행·순서·인덱스(row_index)가 이전 방식과 같다.
+2. 이 split 나누기는 torch를 쓰지 않는 함수로 dataset.py에 둔다 (로컬 테스트용).
+3. 그 뒤 처리(select_train_rows, CropWrapper, 증강은 train만)는 바꾸지 않는다.
+
+완료 기준 추가
+- [ ] A: 테스트 manifest에서 새 방식의 split별 df가 이전 방식(split마다 ManifestDataset 생성)의 df와 같다 (행·순서·인덱스·열, assert_frame_equal)
+- [ ] A: 새 방식에서 manifest 읽기·검사(validate)가 한 번만 실행된다
+- [ ] B: 다음 Colab 실행 때 train 로그에 manifest 읽기·검사가 한 번만 찍힌다 (확인 방법은 SPEC-04 보완 2 B와 같은 임시 설정 실행으로 충분, 학습 전에 멈춤)
