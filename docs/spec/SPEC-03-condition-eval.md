@@ -157,9 +157,9 @@ A·B가 끝나고 C만 남으면 상태를 "구현 완료 (GenImage 대기)"로 
 ## 미해결
 1. 256보다 작은 평가 이미지 처리 (SPEC-02 미해결 1과 같음). kakao 전송본은 카톡이 리사이즈하므로 크기를 먼저 확인해야 한다.
    resize50도 해당된다 (기준본이 256이면 128이 됨). 또 카톡은 큰 사진을 줄여 보내므로 같은 256 중앙 크롭이어도 original과 kakao는 사진에서 차지하는 범위(배율)가 다르다. 기준본 512 여부와 함께 정한다 (이상진님 확인)
-2. 핵심 문장의 X·Y 단위: %p(제안) / 상대 비율(%) / 둘 다. 어느 지표 기준인지(정확도 / 오탐률 / AUC)도 정해야 한다 (제안 반영: 목적 절. 이상진님 동의 후 DECISIONS.md 기록)
-3. [C 단계 전에 정한다, 이상진님 확인 1순위] kakao manifest를 만드는 방식: 카톡으로 보낸 원본을 genimage test에서 고르고 같은 origin_id로 연결할지(권장, 같은 사진의 전·후 비교가 가능) 여부. 코드는 두 방식을 모두 지원하고 자동 판정한다(처리 방식 4).
-4. [C 단계 전에 정한다, 이상진님 확인, 데이터 계약 수정 필요] latest 출처의 condition 값 (original로 둘지) — 데이터 계약에 없음
+2. 핵심 문장의 X·Y 단위: %p(제안) / 상대 비율(%) / 둘 다. 어느 지표 기준인지(정확도 / 오탐률 / AUC)도 정해야 한다 (제안 반영: 목적 절. 이상진님 동의 후 DECISIONS.md 기록) (결정: %p, 정확도 기준 + 오탐률·ROC-AUC 함께 보고. 목적 절과 같음. DECISIONS.md "핵심 문장 X·Y")
+3. [C 단계 전에 정한다, 이상진님 확인 1순위] kakao manifest를 만드는 방식: 카톡으로 보낸 원본을 genimage test에서 고르고 같은 origin_id로 연결할지(권장, 같은 사진의 전·후 비교가 가능) 여부. 코드는 두 방식을 모두 지원하고 자동 판정한다(처리 방식 4). (결정: GenImage test original에서 골라 같은 origin_id로 연결. DECISIONS.md "카톡 전송본 연결")
+4. [C 단계 전에 정한다, 이상진님 확인, 데이터 계약 수정 필요] latest 출처의 condition 값 (original로 둘지) — 데이터 계약에 없음 (결정: original. DECISIONS.md "latest의 condition")
 5. 장수가 적은 그룹(kakao·latest 50~100장)의 신뢰구간(예: Wilson 95%)을 summary에 넣을지. 넣지 않으면 개수만 함께 보고한다 (결정: 비율 지표에 Wilson 95% 구간, 처리 방식 3)
 6. 같은 origin_id의 조건 간 쌍 비교 (예: original에서 맞혔는데 jpeg50에서 틀린 비율)를 넣을지. predictions.csv에 origin_id가 있어 나중에 계산할 수 있다 (결정: 범위 밖)
 7. 평가할 체크포인트: best.pt만 / best와 last 둘 다 (SPEC-04 비교 기준과 같이 정해야 함) (결정: test는 best만, val은 best·last 허용. 입력 1)
