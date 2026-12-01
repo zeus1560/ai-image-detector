@@ -316,3 +316,14 @@ train·val 두 번 실행되고 로그에도 두 번 찍혔다 (SPEC-05 Grad-CAM
 - [x] A: 새 방식에서 manifest 읽기·검사(validate)가 한 번만 실행된다
   - 확인 (2026-11-29, 로컬 Windows CPU, Python 3.14.7, pandas 3.1.1): test_select.py의 test_split_dataset_matches_per_split_manifest_dataset, test_split_dataset_reads_and_validates_manifest_once 통과. 전체 pytest 288 passed. train.py는 py_compile로 문법만 확인 (로컬 import 안 함)
 - [ ] B: 다음 Colab 실행 때 train 로그에 manifest 읽기·검사가 한 번만 찍힌다 (확인 방법은 SPEC-04 보완 2 B와 같은 임시 설정 실행으로 충분, 학습 전에 멈춤)
+
+## 확정 후 보완 6 (2026-12-01, 동작 변경 없음)
+GenImage 학습 전 데이터 확인 방법을 정한다.
+1. 완료 기준 C1(label별 크기·포맷 분포)과 C2(크롭 좌표·입력 크기)는 run_model.ipynb의 데이터 확인 칸
+   ("GenImage 학습 전 확인 (SPEC-02 C1·C2)")에서 확인한다. 준비 칸 바로 뒤, 학습 칸 앞에 있다.
+   - C1: source·original·train/val 행의 split × label별 (width, height, format, color_mode) 행 수를 출력하고,
+     같은 split 안에서 real과 fake의 (width, height, format) 조합이 다르면 멈춘다.
+   - C2: train original 앞 8행(train_generators가 목록이면 실제 행과 해당 생성기의 가짜 행에서)에
+     train_crop_origin·train_crop(epoch=1, row_index=manifest 행 인덱스)을 적용해, 좌표가 8의 배수이고 결과가 crop_size×crop_size인지 확인한다.
+2. train.py는 바꾸지 않는다.
+3. 미해결 1(256 미만 이미지)은 이 칸이 출력하는 condition × split별 min(width, height) < crop_size 행 수를 보고 정한다.
