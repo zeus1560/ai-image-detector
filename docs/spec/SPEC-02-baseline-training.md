@@ -197,7 +197,7 @@ A·B가 끝나고 C만 남으면 상태를 "구현 완료 (GenImage 대기)"로 
 1. 평가 시 한 변이라도 256보다 작은 이미지 처리: 제외 / 에러 / 별도 표시 중 결정 필요 (GenImage 실제 해상도 분포를 본 뒤)
 2. GenImage 실제 해상도 분포 (생성기 최종 선택 후 확인. 데이터 계약 미해결 "생성기 최종 선택"과 연결)
 3. ResNet-50 → ResNet-18 교체 여부 (CIFAKE 1 epoch 시간 측정 후 판단)
-4. 하이퍼파라미터: 확정됨 (본문 3절). GenImage epochs만 미정 (GenImage 데이터 규모 확인 후)
+4. 하이퍼파라미터: 확정됨 (본문 3절). GenImage epochs는 확정 후 보완 7의 측정 run으로 정한다
 5. best.pt 선택 기준: 확정됨 (val_loss 최소, 본문 3절)
 6. 좌우 반전 사용 여부: 확정됨 (쓰지 않음, 본문 1절)
 7. 실행 결과 저장 위치: 확정됨 (`MyDrive/ai-image-detector-runs/`, 출력 절)
@@ -327,3 +327,34 @@ GenImage 학습 전 데이터 확인 방법을 정한다.
      train_crop_origin·train_crop(epoch=1, row_index=manifest 행 인덱스)을 적용해, 좌표가 8의 배수이고 결과가 crop_size×crop_size인지 확인한다.
 2. train.py는 바꾸지 않는다.
 3. 미해결 1(256 미만 이미지)은 이 칸이 출력하는 condition × split별 min(width, height) < crop_size 행 수를 보고 정한다.
+
+## 확정 후 보완 7 (2026-12-02, GenImage epochs 결정 방식, 학습 동작 변경 없음)
+본 run 시작 후에는 epochs를 바꿀 수 없다 (5절 재개 검사, SPEC-04 처리 방식 5의 설정 비교).
+train.py는 batch 단위 진행 로그가 없어 본 run 중간에 시간을 볼 수 없으므로, 별도 측정 run으로 1 epoch 시간을 잰 뒤 epochs를 정한다.
+
+1. 측정 설정 파일 `src/model/configs/genimage_epoch_timing.json`을 레포에 둔다.
+   - genimage_baseline.json에 들어갈 값과 같고, run_name = genimage_epoch_timing, epochs = 1, output_dir = /content/tmp_runs만 다르다.
+   - 측정 조건(batch_size, num_workers, crop_size, GPU)이 epochs 결정의 근거로 남도록 레포에 커밋한다.
+2. 실행: run_model.ipynb 셀 1의 CONFIG를 측정 설정으로 두고 셀 2(준비) → 셀 4(데이터 확인) → 셀 5(학습). 새 칸은 만들지 않는다.
+   /content/tmp_runs는 런타임이 끝나면 사라지므로, 끝나면 바로 metrics.csv를 출력해 epoch_seconds를 옮겨 둔다.
+3. 측정 run의 지표는 결과로 쓰지 않는다 (보완 3-4의 B5·B6 run과 같은 취급). epoch_seconds와 GPU 이름만 실험 기록에 옮긴다.
+4. epochs 규칙 (측정 전에 정함):
+   epochs = ⌊ 학습에 쓸 총 시간 ÷ (2 × epoch_seconds × 여유 배수) ⌋
+   - 2: 베이스라인과 증강 run이 같은 epochs여야 하므로
+   - 여유 배수: 증강 run의 압축 비용과 체크포인트 저장 시간 감안. 증강 run epoch 시간은 (미확인)
+   - 학습에 쓸 총 시간: (미정), 여유 배수: (미정). 측정 run 전에 채운다
+   - 학습에 쓸 총 시간: 측정 run이 끝난 시각부터 학습 마감 시각까지에서, 런타임 준비·run 시작 고정 비용·세션 끊김 대기를 뺀 시간.
+     베이스라인과 증강 run은 차례로 돌린다 (증강 run은 baseline_run_dir 비교 때문에 베이스라인 config.json이 먼저 있어야 함).
+     평가·Grad-CAM·실험 기록은 마감 시각 뒤에 한다.
+5. epoch_seconds는 train과 val을 합친 시간이고 체크포인트 저장 시간은 포함하지 않는다 (train.py 확인).
+   - 증강 run의 압축 계획 통계 출력(jpeg_stats_lines)은 시간 측정 전에 실행되어 epoch_seconds에 들어가지 않는다 (train.py 446-449행).
+   - DataLoader 워커는 persistent_workers=False라 epoch마다 새로 뜨고, 그 시간은 epoch_seconds에 들어간다. 1 epoch 측정값을 그대로 epoch당 시간으로 쓴다.
+   - run마다 한 번 드는 시작 비용(manifest 읽기·validate, 모델 로드)은 epoch_seconds에 들어가지 않는다.
+     측정 run에서 셀 5(학습)의 실행 시간(Colab 표시)에서 epoch_seconds를 뺀 값으로 잡고 총 시간에서 뺀다.
+     이 값에는 1회 체크포인트 저장도 들어가 실제보다 조금 크게 잡힌다 (시간 계획에서는 안전한 쪽).
+     train_log.txt의 "학습 시작"은 manifest 읽기·validate 뒤에 출력되고 epoch 줄에는 시각이 없어, 로그만으로는 잴 수 없다.
+6. epochs를 정한 뒤 측정 설정에서 run_name, epochs, output_dir만 바꿔 genimage_baseline.json을 만들고 커밋한 다음 본 run을 시작한다.
+7. 측정 run과 본 run은 같은 GPU 종류에서 하는 것이 좋다 (다르면 실험 기록에 적는다).
+
+완료 기준 추가
+- [ ] C: 측정 run(genimage_epoch_timing)의 epoch_seconds와 GPU 이름, 그 값으로 정한 epochs를 실험 기록에 남긴다
