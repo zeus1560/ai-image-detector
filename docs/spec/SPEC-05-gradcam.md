@@ -161,9 +161,9 @@ CIFAKE에는 변형본이 없어 세트 P는 B에서 돌리지 않는다. predic
   B8: docs/experiments/EXP-003-cifake-gradcam-pipeline.md
 
 ### C1. Colab GenImage 베이스라인 (SPEC-03 C의 val 평가 후)
-- [ ] 로그의 지도 크기가 8×8이다 (평가 입력 256 기준. 미해결 1이 512로 정해지면 16×16)
+- [x] 로그의 지도 크기가 8×8이다 (평가 입력 256 기준. 미해결 1이 512로 정해지면 16×16) — 근거: EXP-005
 - [ ] val 세트 G·P를 실행하고, 세트 P 그림마다 original과 conditions 조건이 한 줄에 있다
-- [ ] 재계산 로짓 비교와 장당 시간을 기록한다
+- [x] 재계산 로짓 비교와 장당 시간을 기록한다 — 근거: EXP-005
 - [ ] (선택) 몇 장에서 pytorch-grad-cam 결과(이미지별 정규화)와 이 구현을 같은 정규화로 맞춰 비교하고 최대 차이를 기록한다
 - [ ] docs/experiments/에 기록을 남긴다
 
