@@ -158,11 +158,16 @@
 - [x] (선택) Colab에서 metrics.py의 AP·AUC를 sklearn 결과와 비교해 같다
 
 ### C. Colab GenImage 실행 (manifest.csv 준비 후)
-- [ ] 학습 시작 전 train·val `original`의 label별 width·height·format 분포를 출력하고, real과 fake의 분포가 같음을 확인한다
-- [ ] 학습 입력이 256×256이고, 크롭 시작 좌표가 8의 배수임을 배치 하나에서 로그로 확인한다
-- [ ] B의 체크포인트·로그 항목이 GenImage에서도 같게 동작한다
-- [ ] docs/experiments/에 GenImage 베이스라인 실험 기록을 남긴다
-- [ ] (보완 4) 학습 시작 로그에서 train·val 가짜가 train_generators의 생성기뿐이고, 표의 장수가 manifest에서 직접 센 값과 같다
+- [x] 학습 시작 전 train·val `original`의 label별 width·height·format 분포를 출력하고, real과 fake의 분포가 같음을 확인한다
+  - EXP-004
+- [x] 학습 입력이 256×256이고, 크롭 시작 좌표가 8의 배수임을 배치 하나에서 로그로 확인한다
+  - EXP-004
+- [x] B의 체크포인트·로그 항목이 GenImage에서도 같게 동작한다
+  - EXP-004
+- [x] docs/experiments/에 GenImage 베이스라인 실험 기록을 남긴다
+  - EXP-004
+- [x] (보완 4) 학습 시작 로그에서 train·val 가짜가 train_generators의 생성기뿐이고, 표의 장수가 manifest에서 직접 센 값과 같다
+  - EXP-004
 
 A·B가 끝나고 C만 남으면 상태를 "구현 완료 (GenImage 대기)"로 둔다.
 
@@ -315,7 +320,8 @@ train·val 두 번 실행되고 로그에도 두 번 찍혔다 (SPEC-05 Grad-CAM
 - [x] A: 테스트 manifest에서 새 방식의 split별 df가 이전 방식(split마다 ManifestDataset 생성)의 df와 같다 (행·순서·인덱스·열, assert_frame_equal)
 - [x] A: 새 방식에서 manifest 읽기·검사(validate)가 한 번만 실행된다
   - 확인 (2026-11-29, 로컬 Windows CPU, Python 3.14.7, pandas 3.1.1): test_select.py의 test_split_dataset_matches_per_split_manifest_dataset, test_split_dataset_reads_and_validates_manifest_once 통과. 전체 pytest 288 passed. train.py는 py_compile로 문법만 확인 (로컬 import 안 함)
-- [ ] B: 다음 Colab 실행 때 train 로그에 manifest 읽기·검사가 한 번만 찍힌다 (확인 방법은 SPEC-04 보완 2 B와 같은 임시 설정 실행으로 충분, 학습 전에 멈춤)
+- [x] B: 다음 Colab 실행 때 train 로그에 manifest 읽기·검사가 한 번만 찍힌다 (확인 방법은 SPEC-04 보완 2 B와 같은 임시 설정 실행으로 충분, 학습 전에 멈춤)
+  - EXP-004
 
 ## 확정 후 보완 6 (2026-12-01, 동작 변경 없음)
 GenImage 학습 전 데이터 확인 방법을 정한다.

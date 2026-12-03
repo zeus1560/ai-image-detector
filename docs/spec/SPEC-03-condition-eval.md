@@ -136,8 +136,10 @@ split 겹침 검사는 한 manifest 안에서만 보므로 이것을 잡지 못�
 - [ ] drop.csv에서 조건별 하락이 계산된다 (값은 실행 결과에서 옮겨 적는다)
 - [ ] kakao·latest가 manifest에 있으면 그 그룹도 summary.csv에 있다
 - [ ] docs/experiments/에 GenImage 베이스라인 조건별 평가 기록을 남긴다
-- [ ] (보완 2) summary.csv의 gray_real 행 n_real이 manifest의 실제 test gray==True 장수(n)와 같다
-- [ ] (보완 2) generator 행마다 n_real이 같고, n_fake가 생성기별 test gray==False 장수와 같다
+- [x] (보완 2) summary.csv의 gray_real 행 n_real이 manifest의 실제 test gray==True 장수(n)와 같다
+  - EXP-004
+- [x] (보완 2) generator 행마다 n_real이 같고, n_fake가 생성기별 test gray==False 장수와 같다
+  - EXP-004
 
 A·B가 끝나고 C만 남으면 상태를 "구현 완료 (GenImage 대기)"로 둔다.
 
@@ -230,3 +232,6 @@ drop.csv의 baseline_n_real·baseline_n_fake도 기준 없음(none) 행이 섞�
   - drop.csv의 개수 열은 baseline_n_real·baseline_n_fake (기준 없음 행은 빈칸)
 - [x] A: 실수 열의 표기와 값은 바뀌지 않는다 (기존 테스트 통과)
   - 확인 (2026-11-29, 로컬 Windows CPU, Python 3.14.7, pandas 3.1.1): test_eval_report_v2.py의 test_summary_count_columns_written_as_int, test_drop_count_columns_written_as_int, test_float_columns_unchanged_by_int_counts(summary·drop, 개수 열 외 열이 보완 3 이전 쓰기와 글자 그대로 같음) 통과. 전체 pytest 288 passed
+
+## 확정 후 보완 4 (2026-12-03, 보고 범위 추가, 코드 변경 없음)
+흑백 가짜(fake & gray==True) 미탐률은 이상진님 요청으로 실험 기록에 함께 보고한다. 코드는 바꾸지 않고 predictions.csv에서 계산한다 (EXP-004).

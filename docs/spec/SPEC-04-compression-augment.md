@@ -132,11 +132,16 @@ CIFAKE는 압축 실험에 쓰지 않는다 (DECISIONS "CIFAKE의 역할"). 코�
 smoke 지표와 epoch_seconds는 파이프라인 확인용이며 결과로 쓰지 않는다 (CIFAKE는 압축 실험에 쓰지 않음, 32×32라 압축 비용이 대표성 없음).
 
 ### C. Colab GenImage 실행 (manifest.csv와 genimage_baseline 학습 후)
-- [ ] 학습 시작 전 check_same_setup(genimage_baseline, genimage_aug)이 에러 없이 통과한다
-- [ ] 1 epoch 소요 시간을 metrics.csv에서 베이스라인과 비교해 기록한다 (압축 비용 측정. 값은 로그에서)
-- [ ] 크롭 시작 좌표가 8의 배수이고 입력이 256×256임을 배치 하나에서 확인한다 (SPEC-02 C와 같음)
-- [ ] 두 모델의 val 평가(SPEC-03)를 마친 뒤 test 평가를 실행한다
-- [ ] test 평가 전 check_same_setup을 다시 실행해 통과한다
+- [x] 학습 시작 전 check_same_setup(genimage_baseline, genimage_aug)이 에러 없이 통과한다
+  - EXP-004
+- [x] 1 epoch 소요 시간을 metrics.csv에서 베이스라인과 비교해 기록한다 (압축 비용 측정. 값은 로그에서)
+  - EXP-004
+- [x] 크롭 시작 좌표가 8의 배수이고 입력이 256×256임을 배치 하나에서 확인한다 (SPEC-02 C와 같음)
+  - EXP-004 (SPEC-02 C2로 확인)
+- [x] 두 모델의 val 평가(SPEC-03)를 마친 뒤 test 평가를 실행한다
+  - EXP-004
+- [x] test 평가 전 check_same_setup을 다시 실행해 통과한다
+  - EXP-004 (통과. 단 test 평가 후에 실행했다, EXP-004 절차 기록)
 - [ ] docs/experiments/에 전후 비교표(처리 방식 6)와 해석 규칙에 따른 한계를 기록한다
 
 A·B가 끝나고 C만 남으면 상태를 "구현 완료 (GenImage 대기)"로 둔다.
@@ -228,6 +233,7 @@ A·B 구현과 실행을 막는 항목은 없다. 아래는 모두 C(GenImage �
     run 폴더에는 train_log.txt만 있고 config.json·last.pt·metrics.csv 없음.
     output_dir은 시험 폴더를 Drive에 만들지 않으려고 바꾼 값이라 함께 나온 것이다.
     레포 설정 파일과 Drive의 기존 run은 바꾸지 않음
-- [ ] C1의 "학습 시작 전 check_same_setup 통과"는 train_log.txt의 통과 줄로 확인한다
+- [x] C1의 "학습 시작 전 check_same_setup 통과"는 train_log.txt의 통과 줄로 확인한다
+  - EXP-004, 증강 train_log의 '베이스라인 설정 비교 통과' 줄
 
 보완 2 A 확인 (2026-11-28, 로컬 Windows CPU, Pillow 13.0.0, libjpeg 8.0): `python -m pytest src/model/tests -q` → 248 passed (기존 235 + test_augment.py 보완 2 테스트 13). train.py는 import하지 않고 `py_compile`로 문법만 확인.
