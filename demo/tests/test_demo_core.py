@@ -174,6 +174,6 @@ def test_limits_match_spec_section_4():
     text = SPEC_PATH.read_text(encoding="utf-8")
     section = text.split("### 4. 화면에 넣는 한계 문구", 1)[1].split("\n### ", 1)[0]
     bullets = [line for line in section.splitlines() if line.startswith("- ")]
-    assert len(bullets) == 11
-    for bullet in bullets:
-        assert bullet in dc.LIMITS_MARKDOWN, bullet
+    assert len(bullets) == 12
+    limit_bullets = [line for line in dc.LIMITS_MARKDOWN.splitlines() if line.startswith("- ")]
+    assert limit_bullets == bullets  # 항목과 순서가 4절과 같다

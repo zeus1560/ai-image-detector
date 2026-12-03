@@ -5,14 +5,18 @@
 - 관련 결정·실험: DECISIONS.md "모델 입력 규칙", "결과 파일 올리는 범위", 12/3 데모 결정(DECISIONS에 추가 예정), SPEC-02(평가 크롭), SPEC-05(Grad-CAM), EXP-004, EXP-005
 
 ## 목적
-최종 발표(12/4)에서 "사진 한 장을 올리면 두 모델(베이스라인·압축 증강)이 어떻게 판정하는지"를 직접 보여준다. 수치(X·Y)는 실험 기록이 맡고, 데모는 판정 과정(어느 영역을 보고, 각 모델이 몇 점을 주고, 어디서 가짜 근거를 찾았는지)과 한계를 보여주는 역할이다. 데모 결과는 실험 결과가 아니다. 데모에서 나온 판정을 성능 근거로 발표하지 않는다.
+최종 발표(12/4)에서 "사진 한 장을 올리면 두 모델(베이스라인·압축 증강)이 어떻게 판정하는지"를 직접 보여준다.
+수치(X·Y)는 실험 기록이 맡고, 데모는 판정 과정(어느 영역을 보고, 각 모델이 몇 점을 주고, 어디서 가짜 근거를 찾았는지)과 한계를 보여주는 역할이다.
+데모 결과는 실험 결과가 아니다. 데모에서 나온 판정을 성능 근거로 발표하지 않는다.
 
 ## 입력
 1. 사용자가 올린 이미지 파일 1장 (Gradio `gr.File`, 이미지 확장자만)
    - `gr.Image`를 쓰지 않는 이유: 업로드 처리 중 Gradio가 이미지를 다시 저장(재인코딩)하거나 회전·모드 변환을 할 수 있는데, 압축 흔적이 판정에 영향을 주는 프로젝트라 우리가 받은 파일을 바이트 그대로 열어야 한다. `gr.File`은 받은 파일 경로를 넘긴다 (완료 기준 B2로 확인).
 2. 모델 2개 (Drive, 각 run_dir의 best.pt와 config.json)
-   - 베이스라인: `/content/drive/MyDrive/ai-image-detector-runs/genimage_baseline/best.pt` (sha256 `6a44d2788927f1f0e4461d207455a277ae0622a81a3e5143a164a9054490b8f4`, epoch 17)
-   - 증강: `/content/drive/MyDrive/ai-image-detector-runs/genimage_aug/best.pt` (sha256 `4283191006e583dd1a31f39c3be7c4485a818cf265f4b211f7150e7b80969b59`, epoch 17)
+   - 베이스라인: `/content/drive/MyDrive/ai-image-detector-runs/genimage_baseline/best.pt`
+     (sha256 6a44d2788927f1f0e4461d207455a277ae0622a81a3e5143a164a9054490b8f4, epoch 17)
+   - 증강: `/content/drive/MyDrive/ai-image-detector-runs/genimage_aug/best.pt`
+     (sha256 4283191006e583dd1a31f39c3be7c4485a818cf265f4b211f7150e7b80969b59, epoch 17)
    - 경로와 기대 sha256은 실행 인자(또는 demo 설정 JSON)로 받는다. 코드에 Drive 경로를 박지 않는다.
 
 ## 출력
@@ -23,7 +27,8 @@
    - `notebooks/run_model.ipynb`에 데모 실행 칸 (새 절, 데이터 준비 칸 불필요)
 2. 실행 중 화면 (Gradio share 임시 링크)
 3. 실행 로그 (Colab 셀 출력): 체크포인트 경로·sha256·epoch, git 커밋, torch·torchvision·gradio·Pillow 버전, 장치, 요청마다 이미지 크기·판정 영역·두 모델 점수·처리 시간
-4. 업로드 이미지와 결과 그림은 저장하지 않는다 (레포에도 Drive에도). 발표용 녹화는 화면 녹화로 한다.
+   - 업로드 이미지와 결과 그림은 저장하지 않는다 (레포에도 Drive에도). 발표용 녹화는 화면 녹화로 한다.
+   - 단, Gradio는 화면 표시를 위해 실행 중 업로드 파일과 결과 그림을 Colab 런타임의 임시 폴더(/tmp/gradio)에 둔다. 우리 코드가 저장하는 것은 아니며, 런타임을 끝내면 함께 사라진다.
 
 ## 처리 방식
 
@@ -31,18 +36,18 @@
 1. 두 체크포인트의 sha256을 계산해 기대값과 비교한다. 다르면 에러로 멈춘다 (다른 가중치로 시연하는 것을 막음).
 2. 각 run_dir의 config.json에서 model, crop_size를 읽는다. 두 모델 모두 model == resnet50, crop_size == 256이 아니면 에러.
 3. 모델 생성은 train.py와 같게: `build_model({..., "pretrained": False})` 후 `load_state_dict(ckpt["model"])`, `eval()`. 장치는 CPU(Colab CPU 런타임, GPU가 있으면 GPU).
-4. `GradCAM(model, model.layer4)`을 모델마다 한 번 만든다 (`src/model/gradcam.py` 그대로).
+4. GradCAM(model, model.layer4)을 모델마다 한 번 만든다 (src/model/gradcam.py 그대로).
 5. 위 1~4의 값을 로그에 출력한다.
 
 ### 2. 요청마다
 1. 파일 열기: `PIL.Image.open(path)` → `.convert("RGB")` (결정 1). EXIF 회전은 적용하지 않는다 (SPEC-02 평가 경로와 같게, 미해결 1).
    - 열 수 없는 파일(HEIC 등 PIL이 못 여는 형식, 깨진 파일)은 안내 문구를 띄우고 끝낸다.
 2. 평가 크롭: `transforms.eval_crop(image, 256)` 그대로 (중앙, 시작 좌표 8의 배수 내림, 리사이즈 없음).
-   - CropSizeError(한 변이라도 256 미만)면 "사진이 256×256보다 작아 판정할 수 없습니다 (W×H)" 안내 문구를 띄우고 끝낸다.
-3. 텐서: ToTensor → Normalize(IMAGENET_MEAN, IMAGENET_STD) (train.py 상수), 배치 차원 추가.
+   - `CropSizeError`(한 변이라도 256 미만)면 "사진이 256×256보다 작아 판정할 수 없습니다 (W×H)" 안내 문구를 띄우고 끝낸다.
+3. 텐서: `ToTensor` → `Normalize(IMAGENET_MEAN, IMAGENET_STD)` (train.py 상수), 배치 차원 추가.
 4. 모델마다 `GradCAM(x)` 한 번으로 fake 로짓과 원시 지도(8×8)를 함께 얻는다 (forward 한 번에 판정과 히트맵).
-5. 점수 = sigmoid(로짓) = 가짜 확률. 판정 = 로짓 ≥ 0 이면 "AI 생성", 아니면 "실제" (임계값 0.5, gradcam.py의 pred와 같은 규칙).
-6. 히트맵: `cam_overlay.normalize_per_image`로 이미지별 척도(자기 최대값 = 1). 원시 cam_max를 함께 표시한다. cam_max가 0이면 히트맵 대신 "가짜 쪽 근거 없음 (cam_max = 0)"을 표시한다.
+   - 점수 = sigmoid(로짓) = 가짜 확률. 판정 = 로짓 ≥ 0 이면 "AI 생성", 아니면 "실제" (임계값 0.5, gradcam.py의 pred와 같은 규칙).
+5. 히트맵: `cam_overlay.normalize_per_image`로 이미지별 척도(자기 최대값 = 1). 원시 cam_max를 함께 표시한다. cam_max가 0이면 히트맵 대신 "가짜 쪽 근거 없음 (cam_max = 0)"을 표시한다.
 
 ### 3. 화면 구성 (gr.Blocks, 한 화면)
 - 위: 파일 올리기, "판정" 버튼
@@ -66,6 +71,7 @@
 - 흑백·저채도 사진: 근거 부족. test 흑백 실제 25장에서 오탐률 베이스라인 8% (2/25), 증강 16% (4/25). 학습에 흑백 실제 사진이 없었다.
 - 학습에 없던 생성기: Wukong 미탐률 베이스라인 3.29% (24/729), 증강 3.57% (26/729). 최신 생성 모델은 (미확인).
 - 학습 데이터는 GenImage(ImageNet 실제 사진 + SD v1.4, 512×512 JPEG Q96)뿐이다. 휴대폰 사진, 스크린샷 등 다른 출처 사진에서의 성능은 (미확인).
+- 큰 사진의 스케일: 학습 사진은 512×512 기준본(리사이즈 없음)에서 256을 잘라 썼다. 휴대폰 원본처럼 큰 사진에서는 중앙 256이 장면의 훨씬 작은 부분이라, 같은 256이라도 학습 때와 담긴 내용의 크기(스케일)가 다르다. 이런 사진에서의 성능은 (미확인).
 - 히트맵은 "모델이 가짜 쪽 근거를 어디서 찾았나"의 근사이며 판단 이유의 증명이 아니다. 이미지별 척도라 색이 진해도 근거가 강하다는 뜻이 아니다 (원시 cam_max를 함께 볼 것).
 - 이 데모의 판정은 참고용이며 실험 결과가 아니다.
 
@@ -83,7 +89,7 @@
 - [x] 히트맵 합성: 8×8 지도 → 256×256 nearest 확대 결과가 cam_overlay.upsample_nearest와 같고, cam_max 0이면 "근거 없음" 표시 경로를 탄다
 - [x] 판정 문구: 로짓 0은 "AI 생성", 음수는 "실제"
 - [x] 한계 문구의 수치가 이 스펙 4절과 같다 (문구를 한 곳에서만 정의)
-- 확인 (2026-12-04, 로컬 Windows 11 CPU, .venv Python 3.14.7·Pillow 13.0.0·numpy 2.5.4·matplotlib 3.11.2, torch 없음): `python -m pytest demo/tests -q` 16 passed, `src/model/tests` 포함 전체 304 passed. app.py는 `py_compile`로 문법만 확인 (gradio 실행 안 함)
+- 확인 (2026-12-04, 로컬 Windows 11 CPU, .venv Python 3.14.7·Pillow 13.0.0·numpy 2.5.4·matplotlib 3.11.2, torch 없음): `python -m pytest demo/tests -q` 16 passed (4절 항목 12개를 순서까지 대조), `src/model/tests` 포함 전체 304 passed. app.py는 `py_compile`로 문법만 확인 (gradio 실행 안 함)
 
 ### B. Colab CPU 실행
 - [ ] B1. 시작 로그에 두 체크포인트의 sha256이 위 기대값과 같고 epoch가 17이며, crop_size 256·resnet50 검사를 통과한다. sha256을 일부러 틀리게 넣으면 에러로 멈춘다
@@ -96,7 +102,8 @@
 
 ## 테스트 방법
 - 로컬 CPU: demo_core.py를 PIL로 만든 가짜 이미지와 손으로 만든 8×8 지도로 pytest (A). app.py는 py_compile로 문법만 확인.
-- Colab CPU: 데모 칸 실행 → 시작 로그(B1) → 처리 함수 직접 호출(B3) → share 링크로 업로드(B2, B4, B5, B7). B3은 GenImage v1 zip에서 selection.csv의 파일만 꺼내 쓴다. 기존 준비 칸(셀 2)은 GPU가 없으면 멈추고 zip 전체를 풀어 CPU 런타임에 맞지 않기 때문이다.
+- Colab CPU: 데모 칸 실행 → 시작 로그(B1) → 처리 함수 직접 호출(B3) → share 링크로 업로드(B2, B4, B5, B7).
+  B3은 GenImage v1 zip에서 selection.csv의 파일만 꺼내 쓴다. 기존 준비 칸(셀 2)은 GPU가 없으면 멈추고 zip 전체를 풀어 CPU 런타임에 맞지 않기 때문이다.
 
 ## 알려진 한계
 - 중앙 256만 보므로 사진 가장자리에만 생성 흔적이 있으면 놓친다. 여러 위치를 보는 방식은 범위 밖이다.
@@ -117,12 +124,17 @@
 2. 흑백·저채도 자동 경고: 넣지 않는다 (4절 고정 문구만)
 3. 시연 사진: 업로드로 직접 시연한다 (gr.Examples 없음). 결과를 보기 전에 아래 규칙으로 고정한다
    - manifest v3의 test에서, original·jpeg30·kakao 세 조건 행이 모두 있고 original 행의 gray == False인 origin_id만 후보로 한다
-   - 후보 중 가짜(original 행 generator == sd14) 1개, 실제 1개를 `numpy.random.default_rng(0)`으로 하나씩 뽑는다 (가짜 먼저)
+   - 후보 중 가짜(original 행 generator == sd14) 1개, 실제 1개를 numpy.random.default_rng(0)으로 하나씩 뽑는다 (가짜 먼저)
    - 뽑은 origin_id마다 original, jpeg30, kakao 파일 3장 → 총 6장. 결과가 어떻게 나오든 이 6장을 이 순서로 시연한다 (다시 뽑지 않음)
-   - train·val 이미지와 흑백 사진은 쓰지 않는다. 파일은 안승주 Drive(`ai-image-detector-runs/demo_samples/`)에 두고 레포에 올리지 않는다
+   - train·val 이미지와 흑백 사진은 쓰지 않는다. 파일은 안승주 Drive(ai-image-detector-runs/demo_samples/)에 두고 레포에 올리지 않는다
    - 시연 때는 그 파일을 바이트 그대로 올린다 (다시 저장·캡처하면 압축 상태가 바뀜). 예시는 시연이지 근거가 아니다
-   - 휴대폰 사진 리허설: 해도 되지만 결과는 정성 메모로만 남기고 수치로 발표하지 않는다
-4. 데모 실행 칸: `notebooks/run_model.ipynb` 끝에 새 절로 넣는다 (셀 1·2 없이 단독 실행)
-5. (해결) 압축·카톡 수치를 EXP-004(5f3a05d)와 대조해 4절에 반영했다
-6. 두 모델 나란히 (결정 2 유지). 한 모델만 보이게 바꾸려면 이 스펙부터 고친다
-7. 발표 진행: 데모 조작은 안승주. 링크가 안 열리면 전날 녹화한 화면 영상으로 대신한다. 시연 전에 "증강 모델은 원본 실제 사진 오탐률이 조금 높아(0.97% → 2.76%) 실제 사진 오탐이 나올 수 있다"를 먼저 말한다 (발표 준비 항목)
+4. 휴대폰 사진 리허설: 해도 되지만 결과는 정성 메모로만 남기고 수치로 발표하지 않는다
+5. 데모 실행 칸: notebooks/run_model.ipynb 끝에 새 절로 넣는다 (셀 1·2 없이 단독 실행)
+6. (해결) 압축·카톡 수치를 EXP-004(5f3a05d)와 대조해 4절에 반영했다
+7. 두 모델 나란히 (결정 2 유지). 한 모델만 보이게 바꾸려면 이 스펙부터 고친다
+8. 발표 진행: 데모 조작은 안승주. 링크가 안 열리면 전날 녹화한 화면 영상으로 대신한다. 시연 전에 "증강 모델은 원본 실제 사진 오탐률이 조금 높아(0.97% → 2.76%) 실제 사진 오탐이 나올 수 있다"를 먼저 말한다 (발표 준비 항목)
+
+## 확정 후 보완 1 (2026-12-04, 화면 문구 추가, 판정 동작 변경 없음)
+1. 4절에 "큰 사진의 스케일" 항목을 추가했다 (이상진님 제안). 학습은 512 기준본에서 자른 256이라, 큰 사진의 중앙 256은 담긴 내용의 크기가 다르다. 4절 항목은 12개가 된다
+2. 출력 3에 Gradio 임시 폴더(/tmp/gradio) 설명을 추가했다 (구현 중 제안). 코드 동작은 바뀌지 않는다
+3. 구현 중 스펙이 정하지 않아 고른 것 (화면 표시만, 판정과 무관): 판정 영역 사각형 빨간색 3px, 한계 문구 제목 "### 이 데모의 한계", cam_max 유효숫자 4자리, 결과 그림 gr.Image(format="png"), analyze 반환에 원본 RGB 이미지 포함
