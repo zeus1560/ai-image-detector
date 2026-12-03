@@ -148,6 +148,49 @@ def test_box_markdown():
     assert text == "모델은 사각형 안(중앙 256×256)만 봅니다. 원본 512×512 중 판정 영역 (128, 128)~(384, 384)"
 
 
+# 보완 2 A. 요약 표, 파일 이름순, 장수 제한
+def test_summary_row_normal():
+    row = dc.summary_row(1, "1_fake_original.jpg", (512, 512), logits=(0.0, -2.0))
+    assert len(row) == len(dc.SUMMARY_COLUMNS)
+    assert row == [1, "1_fake_original.jpg", "512×512", "0.500", "AI 생성", f"{dc.sigmoid(-2.0):.3f}", "실제", ""]
+
+
+def test_summary_row_small_image():
+    message = dc.crop_error_message(200, 512)
+    row = dc.summary_row(2, "small.png", (200, 512), error=message)
+    assert row == [2, "small.png", "200×512", "", "", "", "", message]
+
+
+def test_summary_row_open_failure():
+    message = dc.open_error_message()
+    row = dc.summary_row(3, "photo.heic", None, error=message)
+    assert row == [3, "photo.heic", "", "", "", "", "", message]
+
+
+def test_order_files_by_name():
+    names = ["1_fake_original.jpg", "2_fake_jpeg30.jpg", "3_fake_kakao.jpg",
+             "4_real_original.jpg", "5_real_jpeg30.jpg", "6_real_kakao.jpg"]
+    # Gradio 임시 폴더처럼 파일마다 다른 상위 폴더, 섞인 순서
+    dirs = ["/tmp/gradio/f3", "/tmp/gradio/a1", "/tmp/gradio/zz", "/tmp/gradio/00", "/tmp/gradio/b7", "/tmp/gradio/c2"]
+    paths = [f"{d}/{n}" for d, n in zip(dirs, names)]
+    shuffled = [paths[i] for i in (4, 0, 5, 2, 3, 1)]
+    ordered = dc.order_files(shuffled)
+    assert [p.rsplit("/", 1)[1] for p in ordered] == names
+
+
+def test_too_many_message():
+    assert dc.MAX_FILES == 12
+    message = dc.too_many_message(13)
+    assert "12" in message and "13" in message
+
+
+def test_escape_markdown_tilde():
+    escaped = dc.escape_markdown_tilde(dc.LIMITS_MARKDOWN)
+    assert "51.2\\~91.6%" in escaped and "94.6\\~98.1%" in escaped
+    assert "~" not in escaped.replace("\\~", "")
+    assert escaped.replace("\\~", "~") == dc.LIMITS_MARKDOWN
+
+
 # A6. 한계 문구
 LIMIT_NUMBERS = [
     "51.2~91.6%",

@@ -133,59 +133,109 @@ def analyze(models: dict, path) -> dict:
 # ---------------------------------------------------------------- Gradio (처리 방식 3)
 
 
-def make_handler(models: dict):
-    """gr.File(type="filepath")의 경로를 받아 화면 출력 6개를 돌려준다."""
+def _empty_detail(message: str = "") -> tuple:
+    """상세 화면 출력 6개 (판정 영역 그림, box 문구, 베이스라인 문구·히트맵, 증강 문구·히트맵)에 안내 문구만."""
+    return None, message, "", None, "", None
 
-    def empty(message: str):
-        return None, message, "", None, "", None
 
-    def handle(path):
-        if not path:
-            return empty("파일을 올려 주세요.")
-        path = getattr(path, "name", path)
+def process_file(models: dict, order: int, path) -> tuple[list, tuple]:
+    """파일 하나를 판정해 (요약 표 한 줄, 상세 화면 출력 6개)를 돌려주고 [요청] 로그 한 줄을 남긴다.
+
+    열 수 없거나 256 미만이면 그 줄에 안내 문구만 쓴다 (다른 파일은 계속 처리).
+    """
+    start = time.perf_counter()
+    name = os.path.basename(path)
+    n_bytes = os.path.getsize(path)
+    sha256 = cam_overlay.file_sha256(path)  # 완료 기준 B2: 업로드 파일과 같은지 로그로 확인
+    head = f"[요청] 파일 {name}, {n_bytes} B, sha256={sha256}"
+    try:
+        result = analyze(models, path)
+    except transforms.CropSizeError:
+        with Image.open(path) as img:
+            width, height = img.size
+        print(f"{head}, 크기 {width}×{height}, 256 미만으로 판정 안 함", flush=True)
+        message = dc.crop_error_message(width, height)
+        return dc.summary_row(order, name, (width, height), error=message), _empty_detail(message)
+    except (UnidentifiedImageError, OSError) as e:
+        print(f"{head}, 열기 실패 ({type(e).__name__})", flush=True)
+        message = dc.open_error_message()
+        return dc.summary_row(order, name, None, error=message), _empty_detail(message)
+
+    width, height = result["size"]
+    box = result["box"]
+    detail = [dc.box_preview(result["image"], box), dc.box_markdown(width, height, box)]
+    scores = []
+    for key in MODEL_KEYS:
+        r = result["models"][key]
+        heatmap, cam_max = dc.heatmap_overlay(result["crop"], r["cam"])
+        detail += [dc.model_markdown(MODEL_NAMES[key], r["logit"], cam_max), heatmap]
+        scores.append(
+            f"{MODEL_NAMES[key]} logit={r['logit']:.6g} score={dc.sigmoid(r['logit']):.3f} "
+            f"cam_max={cam_max:.4g} {r['seconds']:.3f}s"
+        )
+    total = time.perf_counter() - start
+    print(f"{head}, 크기 {width}×{height}, 판정 영역 {box}, " + ", ".join(scores) + f", 총 {total:.3f}s", flush=True)
+    logits = tuple(result["models"][key]["logit"] for key in MODEL_KEYS)
+    return dc.summary_row(order, name, (width, height), logits=logits), tuple(detail)
+
+
+def _summary_table(rows):
+    import pandas as pd
+
+    return pd.DataFrame(rows, columns=dc.SUMMARY_COLUMNS)
+
+
+def make_handlers(models: dict):
+    """(판정 버튼 처리 함수, 드롭다운 처리 함수). 결과는 판정 때 한 번만 계산해 gr.State에 둔다."""
+    import gradio as gr
+
+    def finish(state: dict, rows, message: str = ""):
+        choices = list(state)
+        first = state[choices[0]] if choices else _empty_detail(message)
+        dropdown = gr.Dropdown(choices=choices, value=choices[0] if choices else None)
+        return (state, _summary_table(rows), dropdown, *first)
+
+    def run(files):
+        if not files:
+            return finish({}, [], "파일을 올려 주세요.")
+        paths = [getattr(f, "name", f) for f in files]
+        if len(paths) > dc.MAX_FILES:
+            print(f"[묶음] {len(paths)}장, {dc.MAX_FILES}장 초과로 처리 안 함", flush=True)
+            return finish({}, [], dc.too_many_message(len(paths)))
         start = time.perf_counter()
-        name = os.path.basename(path)
-        n_bytes = os.path.getsize(path)
-        sha256 = cam_overlay.file_sha256(path)  # 완료 기준 B2: 업로드 파일과 같은지 로그로 확인
-        head = f"[요청] 파일 {name}, {n_bytes} B, sha256={sha256}"
-        try:
-            result = analyze(models, path)
-        except transforms.CropSizeError:
-            with Image.open(path) as img:
-                width, height = img.size
-            print(f"{head}, 크기 {width}×{height}, 256 미만으로 판정 안 함", flush=True)
-            return empty(dc.crop_error_message(width, height))
-        except (UnidentifiedImageError, OSError) as e:
-            print(f"{head}, 열기 실패 ({type(e).__name__})", flush=True)
-            return empty(dc.open_error_message())
+        state, rows = {}, []
+        for order, path in enumerate(dc.order_files(paths), start=1):
+            row, detail = process_file(models, order, path)
+            rows.append(row)
+            state[f"{order}. {os.path.basename(path)}"] = detail
+        print(f"[묶음] {len(paths)}장, 총 {time.perf_counter() - start:.3f}s", flush=True)
+        return finish(state, rows)
 
-        width, height = result["size"]
-        box = result["box"]
-        outputs = [dc.box_preview(result["image"], box), dc.box_markdown(width, height, box)]
-        scores = []
-        for key in MODEL_KEYS:
-            r = result["models"][key]
-            heatmap, cam_max = dc.heatmap_overlay(result["crop"], r["cam"])
-            outputs += [dc.model_markdown(MODEL_NAMES[key], r["logit"], cam_max), heatmap]
-            scores.append(
-                f"{MODEL_NAMES[key]} logit={r['logit']:.6g} score={dc.sigmoid(r['logit']):.3f} "
-                f"cam_max={cam_max:.4g} {r['seconds']:.3f}s"
-            )
-        total = time.perf_counter() - start
-        print(f"{head}, 크기 {width}×{height}, 판정 영역 {box}, " + ", ".join(scores) + f", 총 {total:.3f}s", flush=True)
-        return tuple(outputs)
+    def select(choice, state):
+        # 모델을 다시 돌리지 않고 State에서 꺼내 상세 화면만 다시 그린다
+        if not state or choice not in state:
+            return _empty_detail()
+        return state[choice]
 
-    return handle
+    return run, select
 
 
 def build_ui(models: dict):
     import gradio as gr
 
+    run, select = make_handlers(models)
     with gr.Blocks(title="AI 생성 이미지 판별 데모 (SPEC-06)") as ui:
-        gr.Markdown("## AI 생성 이미지 판별 데모\n사진 한 장을 올리면 두 모델(베이스라인·압축 증강)의 판정과 Grad-CAM 히트맵을 보여줍니다.")
+        gr.Markdown(
+            "## AI 생성 이미지 판별 데모\n"
+            f"사진을 올리면(최대 {dc.MAX_FILES}장) 두 모델(베이스라인·압축 증강)의 판정과 Grad-CAM 히트맵을 보여줍니다."
+        )
+        state = gr.State({})
         with gr.Row():
-            file_in = gr.File(label="이미지 파일", file_types=["image"], type="filepath")
+            file_in = gr.File(label="이미지 파일", file_count="multiple", file_types=["image"], type="filepath")
             run_btn = gr.Button("판정", variant="primary")
+        table = gr.Dataframe(value=_summary_table([]), headers=dc.SUMMARY_COLUMNS, interactive=False, wrap=True)
+        gr.Markdown(dc.NOTICE_LINE)
+        choice = gr.Dropdown(label="상세 보기", choices=[], value=None, interactive=True)
         box_img = gr.Image(label="판정 영역", type="pil", format="png", interactive=False)
         box_md = gr.Markdown()
         with gr.Row():
@@ -195,12 +245,12 @@ def build_ui(models: dict):
             with gr.Column():
                 aug_md = gr.Markdown()
                 aug_img = gr.Image(label="증강 히트맵", type="pil", format="png", interactive=False)
-        gr.Markdown(dc.LIMITS_MARKDOWN.replace("~", "\\~"))
-        run_btn.click(
-            make_handler(models),
-            inputs=file_in,
-            outputs=[box_img, box_md, base_md, base_img, aug_md, aug_img],
-        )
+        with gr.Accordion(dc.LIMITS_TITLE, open=False):
+            gr.Markdown(dc.escape_markdown_tilde(dc.LIMITS_MARKDOWN))
+
+        detail = [box_img, box_md, base_md, base_img, aug_md, aug_img]
+        run_btn.click(run, inputs=file_in, outputs=[state, table, choice, *detail])
+        choice.input(select, inputs=[choice, state], outputs=detail)
     return ui
 
 

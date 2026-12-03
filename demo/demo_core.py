@@ -8,6 +8,7 @@ torch·gradio를 import하지 않는다 (로컬 pytest, 완료 기준 A).
 from __future__ import annotations
 
 import math
+import os
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -136,6 +137,51 @@ def model_markdown(name: str, logit: float, cam_max: float) -> str:
     if cam_max <= 0:
         lines.append("- 가짜 쪽 근거 없음 (cam_max = 0)")
     return "\n".join(lines)
+
+
+# ---------------------------------------------------------------- 여러 장 업로드 (확정 후 보완 2)
+
+MAX_FILES = 12
+NOTICE_LINE = "참고용 판정입니다. 검증 범위와 한계는 아래 '자세히'를 참고하세요."
+LIMITS_TITLE = "자세히 (검증 범위와 한계)"
+SUMMARY_COLUMNS = [
+    "순서", "파일", "크기",
+    "베이스라인 가짜 확률", "베이스라인 판정",
+    "증강 가짜 확률", "증강 판정",
+    "안내",
+]
+
+
+def order_files(paths) -> list:
+    """파일 이름(basename) 순으로 정렬한다. 이름이 같으면 전체 경로로 순서를 고정한다."""
+    return sorted(paths, key=lambda p: (os.path.basename(str(p)), str(p)))
+
+
+def too_many_message(n: int) -> str:
+    return f"한 번에 최대 {MAX_FILES}장까지 올릴 수 있습니다 (올린 파일 {n}장). {MAX_FILES}장 이하로 다시 올려 주세요."
+
+
+def summary_row(order: int, name: str, size=None, logits=None, error=None) -> list:
+    """요약 표 한 줄 (SUMMARY_COLUMNS 순서).
+
+    logits: (베이스라인 로짓, 증강 로짓). error가 있으면 확률·판정 칸은 비우고 안내 칸에 error 문구.
+    size: (W, H) 또는 None (열기 실패).
+    """
+    size_text = f"{size[0]}×{size[1]}" if size is not None else ""
+    if error is not None:
+        return [order, name, size_text, "", "", "", "", error]
+    base, aug = logits
+    return [
+        order, name, size_text,
+        f"{sigmoid(base):.3f}", decision_text(base),
+        f"{sigmoid(aug):.3f}", decision_text(aug),
+        "",
+    ]
+
+
+def escape_markdown_tilde(text: str) -> str:
+    """Gradio 마크다운이 한 줄 안의 ~ 두 개를 취소선으로 읽지 않게 ~를 \\~로 바꾼다 (표시할 때만)."""
+    return text.replace("~", "\\~")
 
 
 # ---------------------------------------------------------------- 한계 문구 (SPEC-06 처리 방식 4절, 이 상수 한 곳에서만 정의)
