@@ -1,6 +1,6 @@
 # SPEC-05: Grad-CAM 시각화
 
-- 상태: 구현 완료 (GenImage 대기)
+- 상태: 구현 완료 (선택: pytorch-grad-cam 비교는 하지 않음)
 - 담당: 안승주
 - 관련 결정·실험: CLAUDE.md 우선순위("가능하면")·일정(13주차), DECISIONS.md "분할과 저장", "CIFAKE의 역할", "로컬 개발 환경", SPEC-02 1·2절, SPEC-03 출력·처리 방식 5·6·보완 2, SPEC-04 처리 방식 6, EXP-001, EXP-002
 
@@ -162,15 +162,15 @@ CIFAKE에는 변형본이 없어 세트 P는 B에서 돌리지 않는다. predic
 
 ### C1. Colab GenImage 베이스라인 (SPEC-03 C의 val 평가 후)
 - [x] 로그의 지도 크기가 8×8이다 (평가 입력 256 기준. 미해결 1이 512로 정해지면 16×16) — 근거: EXP-005
-- [ ] val 세트 G·P를 실행하고, 세트 P 그림마다 original과 conditions 조건이 한 줄에 있다
+- [x] val 세트 G·P를 실행하고, 세트 P 그림마다 original과 conditions 조건이 한 줄에 있다 — 근거: EXP-005
 - [x] 재계산 로짓 비교와 장당 시간을 기록한다 — 근거: EXP-005
 - [ ] (선택) 몇 장에서 pytorch-grad-cam 결과(이미지별 정규화)와 이 구현을 같은 정규화로 맞춰 비교하고 최대 차이를 기록한다
-- [ ] docs/experiments/에 기록을 남긴다
+- [x] docs/experiments/에 기록을 남긴다 — 근거: EXP-005
 
 ### C2. Colab GenImage 증강 모델 비교 (SPEC-04 C의 val 평가 후)
-- [ ] C1 세트 P와 같은 selection.csv(sha256 같음)로 증강 모델을 실행한다
-- [ ] check_same_setup이 통과하고 모델 비교 그림이 생긴다
-- [ ] docs/experiments/에 기록을 남긴다 (SPEC-04 전후 비교 기록과 연결)
+- [x] C1 세트 P와 같은 selection.csv(sha256 같음)로 증강 모델을 실행한다 — 근거: EXP-005 (sha256 9370b90b…)
+- [x] check_same_setup이 통과하고 모델 비교 그림이 생긴다 — 근거: EXP-005 (경고 git_commit 1개, 그림 8장)
+- [x] docs/experiments/에 기록을 남긴다 (SPEC-04 전후 비교 기록과 연결) — 근거: EXP-005 (EXP-004와 연결)
 
 A·B가 끝나고 C1·C2만 남으면 상태를 "구현 완료 (GenImage 대기)"로 둔다.
 
