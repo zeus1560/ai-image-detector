@@ -355,6 +355,11 @@ train.py는 batch 단위 진행 로그가 없어 본 run 중간에 시간을 볼
      train_log.txt의 "학습 시작"은 manifest 읽기·validate 뒤에 출력되고 epoch 줄에는 시각이 없어, 로그만으로는 잴 수 없다.
 6. epochs를 정한 뒤 측정 설정에서 run_name, epochs, output_dir만 바꿔 genimage_baseline.json을 만들고 커밋한 다음 본 run을 시작한다.
 7. 측정 run과 본 run은 같은 GPU 종류에서 하는 것이 좋다 (다르면 실험 기록에 적는다).
+8. 측정 결과 (2026-12-03, T4, 실행 커밋 809b578): epoch_seconds 90.1초, 학습 시작→끝 98초.
+   4번 공식으로는 100 epoch 이상이 나와 학습 시간이 제약이 아니다. 대신 무료 Colab GPU 사용량 한도
+   (2026-12-02 밤 할당 실패)가 제약이므로 epochs = 20으로 정한다. 공식값은 상한으로만 쓴다.
+   측정 run 지표는 결과로 쓰지 않는다.
 
 완료 기준 추가
-- [ ] C: 측정 run(genimage_epoch_timing)의 epoch_seconds와 GPU 이름, 그 값으로 정한 epochs를 실험 기록에 남긴다
+- [x] C: 측정 run(genimage_epoch_timing)의 epoch_seconds와 GPU 이름, 그 값으로 정한 epochs를 실험 기록에 남긴다
+  - 측정 (2026-12-03, 실행 커밋 809b578): GPU T4, epoch_seconds 90.1초, 학습 시작→끝 98초 → epochs = 20 (보완 7-8)
