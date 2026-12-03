@@ -1,0 +1,12 @@
+{
+  "eval_name": "genimage_baseline_eval_v3_test",
+  "run_dir": "/content/drive/MyDrive/ai-image-detector-runs/genimage_baseline",
+  "checkpoint": "best",
+  "manifest_path": "/content/data/manifest_v3.csv",
+  "data_root": "/content/data",
+  "split": "test",
+  "source": null,
+  "batch_size": 32,
+  "num_workers": 2,
+  "train_manifest_path": "/content/data/genimage_manifest_v1.csv"
+}
