@@ -195,7 +195,7 @@ def build_ui(models: dict):
             with gr.Column():
                 aug_md = gr.Markdown()
                 aug_img = gr.Image(label="증강 히트맵", type="pil", format="png", interactive=False)
-        gr.Markdown(dc.LIMITS_MARKDOWN)
+        gr.Markdown(dc.LIMITS_MARKDOWN.replace("~", "\\~"))
         run_btn.click(
             make_handler(models),
             inputs=file_in,
