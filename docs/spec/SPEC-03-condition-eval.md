@@ -1,6 +1,6 @@
 # SPEC-03: 조건별 평가
 
-- 상태: 구현 완료 (GenImage 대기)
+- 상태: 구현 완료
 - 담당: 안승주
 - 관련 결정·실험: 데이터 계약 "manifest 열"·"규칙", DECISIONS.md "변형 조건", "분할과 저장", "모델 입력 규칙", SPEC-01a, SPEC-02, EXP-001
 
@@ -137,7 +137,8 @@ split 겹침 검사는 한 manifest 안에서만 보므로 이것을 잡지 못�
   - v2 test: 조건마다 n_real 725, n_fake sd14 728 / sd15 720 / wukong 729 (흑백 가짜 22/30/21 제외), 베이스라인·증강 두 평가 모두 같음
 - [x] drop.csv에서 조건별 하락이 계산된다 (값은 실행 결과에서 옮겨 적는다)
   - EXP-004 (manifest v2, test sd14 행)
-- [ ] kakao·latest가 manifest에 있으면 그 그룹도 summary.csv에 있다
+- [x] kakao·latest가 manifest에 있으면 그 그룹도 summary.csv에 있다
+  - EXP-004 v3 평가 (manifest v3, 베이스라인·증강 모두 condition=kakao 행과 생성기별 kakao 행 있음. latest는 manifest에 없음)
 - [x] docs/experiments/에 GenImage 베이스라인 조건별 평가 기록을 남긴다
   - EXP-004 (manifest v2)
 - [x] (보완 2) summary.csv의 gray_real 행 n_real이 manifest의 실제 test gray==True 장수(n)와 같다
