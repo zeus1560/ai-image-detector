@@ -1,0 +1,14 @@
+{
+  "cam_name": "genimage_aug_cam_val_G",
+  "run_dir": "/content/drive/MyDrive/ai-image-detector-runs/genimage_aug",
+  "checkpoint": "best",
+  "manifest_path": "/content/data/genimage_manifest_v1.csv",
+  "data_root": "/content/data",
+  "split": "val",
+  "source": "genimage",
+  "set": "G",
+  "seed": 0,
+  "k": 8,
+  "predictions_path": "/content/drive/MyDrive/ai-image-detector-runs/genimage_aug/eval/genimage_aug_eval_val/predictions.csv",
+  "train_manifest_path": null
+}
