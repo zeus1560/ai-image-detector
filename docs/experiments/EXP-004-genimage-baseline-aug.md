@@ -1,4 +1,4 @@
-# EXP-004: GenImage 베이스라인·JPEG 압축 증강 학습과 v1·v2 평가
+# EXP-004: GenImage 베이스라인·JPEG 압축 증강 학습과 v1·v2·v3 평가
 
 - 날짜: 2026-12-03
 - 작성자: 안승주
@@ -9,12 +9,13 @@
   - 베이스라인 본 run: 740a825
   - 증강 run, 평가 4개, 설정 비교: f4c6754
   - v2 평가 설정·실행: feae599 (T4)
+  - v3 평가 (카톡 전송본): 설정 c37e031, 실행 b724a9d (2026-12-03, T4)
   - 환경: T4, torch 2.14.1+cu130, torchvision 0.29.1+cu130, Pillow 11.3.0, libjpeg 6.2
 
 ## 가설
 GenImage(SD v1.4 학습)로 베이스라인과 JPEG 압축 증강 모델을 학습하고, v1 manifest(original)로 평가한다.
 이 기록은 압축 전(original) 성능과 생성기별 일반화를 보고(v1), manifest v2(JPEG 압축본)로 압축 조건별 전후 비교를 본다.
-카톡 전송본(kakao)은 manifest v3 후에 채운다.
+카톡 전송본(kakao)은 v3 평가 절에 기록 (카톡 '일반' 화질 512 한 조건, 각 100장, 방향 확인용).
 
 ## 설정
 - 데이터: manifest v1 `genimage_manifest_v1.csv`
@@ -218,4 +219,4 @@ SPEC-04 처리 방식 6. 각 조건 real 725 + fake 728. 차이(%p) = 증강 −
   결과는 통과, 경고 git_commit 1개. 두 config.json은 학습 후 바뀌지 않으므로 결과에는 영향이 없다.
 
 ## 다음 할 일
-- manifest v3(카톡 전송본, kakao) 평가 후 kakao 행을 전후 비교표에 추가한다 (학습에 없던 압축의 근거)
+- [x] 완료: kakao 결과는 v2 전후 비교표에 넣지 않고 v3 평가 절에 별도 표로 기록 (각 100장이라 genimage 조건과 같은 표에 두지 않음)
