@@ -77,12 +77,13 @@
 ## 완료 기준
 
 ### A. 로컬 pytest (torch 없이, demo_core.py)
-- [ ] 판정 영역: 512×512 → (128, 128, 256, 256), 300×260 → (16, 0, 256, 256), 4032×3024 → transforms.eval_crop_origin과 같은 좌표
-- [ ] 256 미만 이미지(200×512)는 CropSizeError를 안내 문구로 바꾸고, 문구에 W×H가 들어 있다
-- [ ] 표시용 축소: 긴 변이 1024 초과면 1024 이하로 줄고, 사각형 좌표가 같은 비율로 바뀐다. 1024 이하면 그대로다
-- [ ] 히트맵 합성: 8×8 지도 → 256×256 nearest 확대 결과가 cam_overlay.upsample_nearest와 같고, cam_max 0이면 "근거 없음" 표시 경로를 탄다
-- [ ] 판정 문구: 로짓 0은 "AI 생성", 음수는 "실제"
-- [ ] 한계 문구의 수치가 이 스펙 4절과 같다 (문구를 한 곳에서만 정의)
+- [x] 판정 영역: 512×512 → (128, 128, 256, 256), 300×260 → (16, 0, 256, 256), 4032×3024 → transforms.eval_crop_origin과 같은 좌표
+- [x] 256 미만 이미지(200×512)는 CropSizeError를 안내 문구로 바꾸고, 문구에 W×H가 들어 있다
+- [x] 표시용 축소: 긴 변이 1024 초과면 1024 이하로 줄고, 사각형 좌표가 같은 비율로 바뀐다. 1024 이하면 그대로다
+- [x] 히트맵 합성: 8×8 지도 → 256×256 nearest 확대 결과가 cam_overlay.upsample_nearest와 같고, cam_max 0이면 "근거 없음" 표시 경로를 탄다
+- [x] 판정 문구: 로짓 0은 "AI 생성", 음수는 "실제"
+- [x] 한계 문구의 수치가 이 스펙 4절과 같다 (문구를 한 곳에서만 정의)
+- 확인 (2026-12-04, 로컬 Windows 11 CPU, .venv Python 3.14.7·Pillow 13.0.0·numpy 2.5.4·matplotlib 3.11.2, torch 없음): `python -m pytest demo/tests -q` 16 passed, `src/model/tests` 포함 전체 304 passed. app.py는 `py_compile`로 문법만 확인 (gradio 실행 안 함)
 
 ### B. Colab CPU 실행
 - [ ] B1. 시작 로그에 두 체크포인트의 sha256이 위 기대값과 같고 epoch가 17이며, crop_size 256·resnet50 검사를 통과한다. sha256을 일부러 틀리게 넣으면 에러로 멈춘다
