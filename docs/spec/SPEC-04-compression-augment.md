@@ -142,7 +142,8 @@ smoke 지표와 epoch_seconds는 파이프라인 확인용이며 결과로 쓰�
   - EXP-004
 - [x] test 평가 전 check_same_setup을 다시 실행해 통과한다
   - EXP-004 (통과. 단 test 평가 후에 실행했다, EXP-004 절차 기록)
-- [ ] docs/experiments/에 전후 비교표(처리 방식 6)와 해석 규칙에 따른 한계를 기록한다
+- [x] docs/experiments/에 전후 비교표(처리 방식 6)와 해석 규칙에 따른 한계를 기록한다
+  - EXP-004 (manifest v2: original, jpeg90/75/50/30. kakao 행은 v3 후 추가)
 
 A·B가 끝나고 C만 남으면 상태를 "구현 완료 (GenImage 대기)"로 둔다.
 

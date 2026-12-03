@@ -132,10 +132,14 @@ split 겹침 검사는 한 manifest 안에서만 보므로 이것을 잡지 못�
   - 평가 폴더 이름은 cifake_baseline_eval_test_dfa5787이지만 실행 커밋은 28698a0이다 (두 커밋 사이 evaluate.py·eval_report.py 변경 없음. 함께 바뀐 train.env_info는 기록 키 2개(pillow_version, libjpeg_version)만 추가되고, eval 모드 CropWrapper는 augment 없이 호출되어 동작이 같음)
 
 ### C. Colab GenImage 실행 (manifest.csv 준비 후)
-- [ ] val과 test 각각에서 original, jpeg90/75/50/30, resize50 그룹이 summary.csv에 있고, 각 그룹의 n_real·n_fake가 manifest 요약표와 같다
-- [ ] drop.csv에서 조건별 하락이 계산된다 (값은 실행 결과에서 옮겨 적는다)
+- [x] val과 test 각각에서 original, jpeg90/75/50/30, resize50 그룹이 summary.csv에 있고, 각 그룹의 n_real·n_fake가 manifest 요약표와 같다
+  - EXP-004 (manifest v2. resize50은 보완 5에 따라 제외. val 조건마다 n_real 745·n_fake 722, test sd14 행 n_real 725·n_fake 728)
+  - v2 test: 조건마다 n_real 725, n_fake sd14 728 / sd15 720 / wukong 729 (흑백 가짜 22/30/21 제외), 베이스라인·증강 두 평가 모두 같음
+- [x] drop.csv에서 조건별 하락이 계산된다 (값은 실행 결과에서 옮겨 적는다)
+  - EXP-004 (manifest v2, test sd14 행)
 - [ ] kakao·latest가 manifest에 있으면 그 그룹도 summary.csv에 있다
-- [ ] docs/experiments/에 GenImage 베이스라인 조건별 평가 기록을 남긴다
+- [x] docs/experiments/에 GenImage 베이스라인 조건별 평가 기록을 남긴다
+  - EXP-004 (manifest v2)
 - [x] (보완 2) summary.csv의 gray_real 행 n_real이 manifest의 실제 test gray==True 장수(n)와 같다
   - EXP-004
 - [x] (보완 2) generator 행마다 n_real이 같고, n_fake가 생성기별 test gray==False 장수와 같다
@@ -235,3 +239,7 @@ drop.csv의 baseline_n_real·baseline_n_fake도 기준 없음(none) 행이 섞�
 
 ## 확정 후 보완 4 (2026-12-03, 보고 범위 추가, 코드 변경 없음)
 흑백 가짜(fake & gray==True) 미탐률은 이상진님 요청으로 실험 기록에 함께 보고한다. 코드는 바꾸지 않고 predictions.csv에서 계산한다 (EXP-004).
+
+## 확정 후 보완 5 (2026-12-03, resize50 제외, 코드 변경 없음)
+resize50은 이상진님 결정으로 v2 manifest에서 빠졌다 (보간·저장 방식 미합의, 2026-12-03).
+완료 기준 C1의 조건 목록은 manifest에 있는 조건으로 확인한다. resize50이 들어온 manifest가 오면 같은 방식으로 추가 확인한다. 코드 변경 없음.
